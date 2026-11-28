@@ -54,6 +54,7 @@ def test_quota_and_limits(tenant):
     hard = quota["spec"]["hard"]
     assert hard["services.loadbalancers"] == "0" and hard["services.nodeports"] == "0"
     assert {"requests.cpu", "requests.memory", "limits.memory", "pods"} <= set(hard)
+    assert {"requests.storage", "persistentvolumeclaims"} <= set(hard)  # volumes counted and capped (D32)
     (limits,) = objects("LimitRange", GENERATED[tenant])
     (entry,) = limits["spec"]["limits"]
     # No default or defaultRequest: a default would fill in resources and hide a missing request from
@@ -69,6 +70,42 @@ def test_every_platform_object_is_labelled_managed():
 def test_egress_ranges_are_only_for_known_tenants():
     (rule,) = [r for r in RULES if r.kind == "K8sPlatformTenantNetworkPolicy"]
     assert set(rule.constraint["spec"]["parameters"]["egressCIDRs"]) <= set(GENERATED)
+
+
+def test_internet_egress_is_for_known_tenants_and_excepts_every_private_range():
+    """D31: only listed tenants, HTTPS only, and the ranges an internet rule must except are all of the private ones
+    (RFC 1918, carrier-grade NAT, link-local, loopback)."""
+    (rule,) = [r for r in RULES if r.kind == "K8sPlatformTenantNetworkPolicy"]
+    parameters = rule.constraint["spec"]["parameters"]
+    assert parameters["internetEgress"] == {"voice": [443], "meetings": [443]}
+    assert set(parameters["privateRanges"]) == {
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "100.64.0.0/10",
+        "169.254.0.0/16",
+        "127.0.0.0/8",
+    }
+
+
+def test_the_platform_registry_is_pulled_by_digest_only():
+    """D29: anyone on minikube's network can push a tag to it, so its prefix is digest-only, and its address is in no
+    tenant's range."""
+    import ipaddress
+
+    (images,) = [r for r in RULES if r.kind == "K8sPlatformAllowedImages"]
+    (netpol,) = [r for r in RULES if r.kind == "K8sPlatformTenantNetworkPolicy"]
+    env = dict(
+        line.split("=", 1) for line in (ROOT / "versions.env").read_text().splitlines() if line and line[0] != "#"
+    )
+    prefix = env["REGISTRY_ADDRESS"] + "/"
+    parameters = images.constraint["spec"]["parameters"]
+    assert prefix in parameters["registries"] and parameters["digestOnly"] == [prefix]
+    address = ipaddress.ip_address(env["REGISTRY_ADDRESS"].split(":")[0])
+    ranges = [c for cs in netpol.constraint["spec"]["parameters"]["egressCIDRs"].values() for c in cs]
+    assert not any(address in ipaddress.ip_network(c) for c in ranges)
+    hosts = (ROOT / "platform/registry/hosts.toml").read_text()
+    assert f'server = "http://{env["REGISTRY_ADDRESS"]}"' in hosts and 'capabilities = ["pull", "resolve"]' in hosts
 
 
 # --- RBAC, offline -------------------------------------------------------------------------------------------------

@@ -1,0 +1,7 @@
+# containerd on the minikube node: the platform registry (D29) speaks plain HTTP on minikube's network. Installed by
+# ./scripts/registry.sh trust as /etc/containerd/certs.d/192.168.58.90:5000/hosts.toml; containerd reads it on the
+# next pull, no restart. Pull and resolve only: the node never pushes.
+server = "http://192.168.58.90:5000"
+
+[host."http://192.168.58.90:5000"]
+  capabilities = ["pull", "resolve"]

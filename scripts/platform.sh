@@ -6,6 +6,7 @@
 #        ./scripts/platform.sh policy       the generated templates, then the constraints, then wait until enforced
 #        ./scripts/platform.sh tenants      the platform roles, then each tenant's generated objects (D15, D16)
 #        ./scripts/platform.sh keda         KEDA from its Helm chart, then the tenants' trigger authentications (D22)
+#        ./scripts/platform.sh images NAME  pull a release's images into the node, by digest (D29, D30)
 #        ./scripts/platform.sh tenant NAME  a tenant's Secrets, then its rendered release (D25, D26)
 #        ./scripts/platform.sh status       templates, constraints and their audit violations
 set -euo pipefail
@@ -86,14 +87,27 @@ case "${1:-}" in
   tenant)
     name=${2:?usage: $0 tenant NAME}
     uv run python scripts/tenant_secrets.py "$name"
-    kubectl apply -f "platform/rendered/$name.yaml"
+    # -n: a chart that names no namespace gets the tenant's; one that names another is refused by kubectl
+    kubectl apply -n "$name" -f "platform/rendered/$name.yaml"
+    ;;
+  images)
+    name=${2:?usage: $0 images NAME}
+    # pre-pull the release's images into the node by digest (M1 lesson: before anything waits on them)
+    for ref in $(uv run python scripts/render_tenants.py --images "$name"); do
+      for attempt in 1 2 3 4 5; do
+        minikube -p "$MINIKUBE_PROFILE" ssh -- sudo timeout 900 crictl pull "$ref" >/dev/null 2>&1 && break
+        [[ $attempt == 5 ]] && { echo "FAIL pull $ref"; exit 1; }
+        sleep 10
+      done
+      echo "OK   on the node: $ref"
+    done
     ;;
   status)
     kubectl get constrainttemplates
     kubectl get constraints
     ;;
   *)
-    echo "usage: $0 namespaces | gatekeeper | policy | tenants | keda | tenant NAME | status" >&2
+    echo "usage: $0 namespaces | gatekeeper | policy | tenants | keda | images NAME | tenant NAME | status" >&2
     exit 2
     ;;
 esac

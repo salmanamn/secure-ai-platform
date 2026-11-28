@@ -1,11 +1,39 @@
 # The triage tenant as the platform runs it on the laptop cluster (D25, D27): the tenant's own chart at a pinned
-# commit, its image by digest (both written by scripts/pin_release.py), and the platform's values for this cluster.
+# commit, its image by digest (both written by scripts/pin_release.py), the Secrets the operator creates, and the
+# platform's values for this cluster.
 # scripts/render_tenants.py renders it to platform/rendered/triage.yaml; the platform's deploy path applies that.
 tenant: triage
 chart:
   repo: https://github.com/salmanamn/ticket-triage-agent
   ref: "b0bc35e24eb299aa8db76122e194aea1f8a2fc9f" # quoted: an all-digit id would read as a number
   path: deploy/chart/ticket-triage
+
+# Every image the release runs, by digest (D30). `source: ghcr`: the tag the tenant's publish job pushed for the
+# pinned commit (sha-<12>). `set`: the chart values that get the repository and the digest.
+images:
+  ticket-triage:
+    repository: ghcr.io/salmanamn/ticket-triage
+    digest: sha256:3d9cd20ed1e0db87b37b0dd3f2842d4c4b6e55d635628cd22eb2aa1f7e04e717
+    source: ghcr
+    set: { image.repository: repository, image.digest: digest }
+
+# What the operator creates before the release (scripts/tenant_secrets.py, D26, D35): the chart's secretSettings
+# and functionKeys name the same Secrets (a unit test), and KEDA's copy of the key its scaler sends.
+secrets:
+  settings:
+    name: triage-settings
+    keys:
+      [
+        AzureWebJobsStorage,
+        ServiceBusConnection,
+        COSMOS_KEY,
+        EVENTGRID_TOPIC_KEY,
+        OPENAI_API_KEY,
+      ]
+  functionKeys:
+    name: triage-function-keys
+    extra: [host.function.keda, host.systemKey.eventgrid_extension] # KEDA's poll (D27), the notify webhook
+  keda: { name: triage-queue-depth, key: apiKey, from: host.function.keda }
 
 # The laptop's emulators on minikube's docker network (D23): the tenant repo's docker-compose.cluster.yml puts them
 # at these addresses, inside triage's range in platform-tenant-network-policy (192.168.58.96/28).
@@ -16,9 +44,6 @@ lab:
   mailpit: 192.168.58.104
 
 values:
-  image:
-    repository: ghcr.io/salmanamn/ticket-triage
-    digest: sha256:3d9cd20ed1e0db87b37b0dd3f2842d4c4b6e55d635628cd22eb2aa1f7e04e717
   functions:
     http: [submit_ticket, health, notify_ticket, queue_depth_report]
     worker: [triage_ticket]

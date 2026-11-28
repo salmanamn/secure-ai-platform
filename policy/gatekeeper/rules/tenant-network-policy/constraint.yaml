@@ -23,3 +23,17 @@ spec:
     egressCIDRs:
       triage:
         - 192.168.58.96/28 # Project 3's emulators on minikube's docker network, .101-.104 (D23)
+      meetings:
+        - 192.168.58.112/28 # Project 5's emulators on minikube's docker network, .113-.114 (D34)
+    internetEgress: # HTTPS for the model download Jobs (D31)
+      voice: [443]
+      meetings: [443]
+    privateRanges:
+      [
+        10.0.0.0/8,
+        172.16.0.0/12,
+        192.168.0.0/16,
+        100.64.0.0/10,
+        169.254.0.0/16,
+        127.0.0.0/8,
+      ]

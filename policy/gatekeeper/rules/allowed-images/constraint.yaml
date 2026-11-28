@@ -22,3 +22,6 @@ spec:
     registries:
       - ghcr.io/salmanamn/
       - mcr.microsoft.com/
+      - 192.168.58.90:5000/ # the platform registry on the laptop (D29); ACR on AKS (M5)
+    digestOnly:
+      - 192.168.58.90:5000/

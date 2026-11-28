@@ -9,7 +9,10 @@ no Secrets and writes no network policies; every tenant starts closed, with no L
 no default resources (M2). A live check refuses a cluster that isn't answering (D21); a tenant admits only its own
 pods and named platform namespaces (D24); KEDA reads no tenant's Secrets and the webhook skips it (D22); a tenant
 release is pinned, stays in its range, renders no Secret or exposed Service, keeps secret settings out of
-ConfigMaps, and fits its quota (D25-D27) (M3).
+ConfigMaps, and fits its quota (D25-D27) (M3). The platform registry is pulled by digest only (D29); only listed
+tenants reach the internet, on their ports, with every private range excepted, from pods named by label (D31);
+volumes are capped (D32); KEDA reads a tenant's queue through its own namespace, a release runs exactly the
+images it lists, and the operator writes no key nothing uses (D33-D35) (M4).
 
 The script works on a temporary copy of the repository (tracked and new files, not ignored ones), regenerates the
 templates and the tenancy objects there (scripts/build_policy.py, scripts/build_platform.py), and runs the unit tests
@@ -37,6 +40,7 @@ ROLES = "platform/cluster/roles.yaml"
 BUILD = "scripts/build_platform.py"
 RELEASE = "platform/releases/triage.yaml"
 RENDERED = "platform/rendered/triage.yaml"
+IMAGES = f"{RULES}/allowed-images/rule.rego"
 
 
 @dataclass(frozen=True)
@@ -264,6 +268,55 @@ MUTATIONS = [
         "      limits.memory: 4Gi\n",
         '(D27, tests/unit/test_releases.py)\n      requests.cpu: "1"\n      requests.memory: 2Gi\n'
         "      limits.memory: 3Gi\n",
+        engines=("pytest",),
+    ),
+    # M4: the platform registry (D29), the internet for download Jobs (D31), volumes (D32), the new releases (D33-D35)
+    Mutation(
+        "platform-registry-by-tag",
+        IMAGES,
+        '    startswith(c.image, prefix)\n    not contains(last_segment(c.image), "@sha256:")\n',
+        "    startswith(c.image, prefix)\n    false\n",
+    ),
+    Mutation(
+        "internet-without-private-ranges",
+        NETPOL,
+        "unexcepted(peer) := {r | some r in input.parameters.privateRanges; not excepted(peer, r)}",
+        "unexcepted(peer) := set()",
+    ),
+    Mutation("internet-any-port", NETPOL, "    p.port in tenant_internet_ports\n", ""),
+    Mutation(
+        "internet-for-every-tenant",
+        NETPOL,
+        'tenant_internet_ports := object.get(object.get(input.parameters, "internetEgress", {}), namespace, [])',
+        "tenant_internet_ports := [443]",
+    ),
+    Mutation("internet-from-every-pod", NETPOL, "    internet_peer(peer)\n    selects_every_pod\n", "    false\n"),
+    Mutation(
+        "volumes-not-capped",
+        "platform/tenants.yaml",
+        '      requests.storage: 1Gi\n      persistentvolumeclaims: "1"\n',
+        "",
+        engines=("pytest",),
+    ),
+    Mutation(
+        "keda-reads-the-tenant-s-secret",
+        "platform/keda/trigger-authentications.yaml",
+        "      name: meetings-queue\n      key: connection\n",
+        "      name: meetings-settings\n      key: connection\n",
+        engines=("pytest",),
+    ),
+    Mutation(
+        "release-runs-an-unlisted-image",
+        "platform/releases/voice.yaml",
+        "  voice-tts:\n    repository: 192.168.58.90:5000/voice-tts\n",
+        "  voice-tts-gone:\n    repository: 192.168.58.90:5000/voice-tts-gone\n",
+        engines=("pytest",),
+    ),
+    Mutation(
+        "host-key-for-nothing",
+        "platform/releases/meetings.yaml",
+        "    extra: []\n",
+        "    extra: [host.function.keda]\n",
         engines=("pytest",),
     ),
     # M3: evidence only from a cluster that answered (D21)

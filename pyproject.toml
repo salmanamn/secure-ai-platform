@@ -11,6 +11,7 @@ dev = [
     "ruff>=0.17,<0.18",
     "pyyaml>=6.0,<7",
     "regopy>=1.5,<2", # evaluates the Gatekeeper Rego in unit tests, without a cluster or gator (D5)
+    "zstandard>=0.25,<1", # pin_release.py loads tenants' CI artifacts (zstd) for the platform registry (D29)
 ]
 
 [tool.uv]

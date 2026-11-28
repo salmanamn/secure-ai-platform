@@ -1,0 +1,72 @@
+# The meetings tenant on the laptop cluster (D34): Project 5's chart at a pinned commit, its image from the platform
+# registry (D29, it is not published), the Secrets the operator creates, and the platform's values for this cluster.
+# scripts/pin_release.py writes the commit and the digest; scripts/render_tenants.py renders
+# platform/rendered/meetings.yaml; the platform's deploy path applies that.
+tenant: meetings
+chart:
+  repo: https://github.com/salmanamn/meeting-summarizer
+  ref: "08a685a7337077d01574d47f68f77a1e1036cf5f" # quoted: an all-digit id would read as a number
+  path: deploy/chart/meeting-summarizer
+
+# The tenant's CI artifact for the pinned commit (a successful run of this workflow on main), kept 30 days for a
+# push run (meeting-summarizer D57): pin_release.py loads it and pushes the image into the platform registry.
+artifact:
+  workflow: ci.yml
+  name: image
+
+images:
+  meeting-summarizer:
+    repository: 192.168.58.90:5000/meeting-summarizer
+    digest: sha256:a5fd2851ba1d502676da97a9b28f0f167fa9d2a44e636cb3556084757a7cd6b3
+    source: meeting-summarizer:ci
+    set: { image.repository: repository, image.digest: digest }
+
+secrets:
+  settings:
+    name: meetings-settings
+    keys: [AzureWebJobsStorage, RecordingsStorage, COSMOS_KEY, OPENAI_API_KEY]
+  functionKeys:
+    name: meetings-function-keys
+    extra: []
+  keda: { name: meetings-queue, key: connection, from: RecordingsStorage } # KEDA reads the queue itself
+
+# The laptop's emulators on minikube's docker network (D34): the tenant repo's docker-compose.cluster.yml puts them
+# at these addresses, inside meetings' range in platform-tenant-network-policy (192.168.58.112/28).
+lab:
+  azurite: 192.168.58.113
+  cosmos: 192.168.58.114
+
+values:
+  functions: # the operator writes one key file per function (D35); the chart's defaults, said here
+    http: [meeting_status, health]
+    worker: [meeting_queue_job]
+  settings:
+    MEETING_TRIGGER: queue # the image's default too (meeting-summarizer D55)
+    STT_ENGINE: whisper
+    STT_MODEL: stt-tiny # the tenant's CI model (its D36); Speech on Azure (its D52)
+    STT_LANGUAGE: en
+    STT_THREADS: "2"
+    OPENAI_BASE_URL: http://meetings-lab-llm.meetings.svc.cluster.local:11434/v1
+    OPENAI_AUTH: key
+    CHAT_MODEL: fake
+    CHAT_REASONING_EFFORT: none
+    OPENAI_TIMEOUT_SECONDS: "60"
+    COSMOS_ENDPOINT: http://192.168.58.114:8081
+    COSMOS_ENDPOINT_DISCOVERY: "false" # the emulator advertises localhost (meeting-summarizer D55)
+    COSMOS_DATABASE: meetings-p7 # its own database, next to the laptop lab's `meetings`
+    COSMOS_JOBS_CONTAINER: jobs
+    JOB_MAX_ATTEMPTS: "5"
+    MODEL_RETRY_BASE_SECONDS: "5"
+    MODEL_RETRY_MAX_SECONDS: "20"
+  models:
+    enabled: true
+    names: [stt-tiny]
+  keda:
+    queue:
+      clusterTriggerAuthentication: meetings-queue
+  network:
+    egress:
+      - cidr: 192.168.58.112/28
+        ports: [10000, 10001, 10002, 8081] # Azurite (3), Cosmos
+  lab:
+    enabled: true

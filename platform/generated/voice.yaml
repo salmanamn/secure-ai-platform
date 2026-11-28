@@ -26,6 +26,8 @@ spec:
     requests.memory: 4Gi
     limits.memory: 6Gi
     pods: '20'
+    requests.storage: 1Gi
+    persistentvolumeclaims: '1'
     services.loadbalancers: '0'
     services.nodeports: '0'
 ---

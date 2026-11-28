@@ -5,7 +5,7 @@ metadata:
   name: k8splatformallowedimages
   annotations:
     metadata.gatekeeper.sh/title: Images from the platform's registries, by tag or digest
-    description: 'Every container image (init and ephemeral ones included) starts with one of the allowed registry prefixes and names a version: a digest, or a tag that is not "latest". A prefix ends with "/", so "ghcr.io/salmanamn/" does not admit "ghcr.io/salmanamnx/" (D6).'
+    description: 'Every container image (init and ephemeral ones included) starts with one of the allowed registry prefixes and names a version: a digest, or a tag that is not "latest". A prefix ends with "/", so "ghcr.io/salmanamn/" does not admit "ghcr.io/salmanamnx/" (D6). Images from a digestOnly prefix (the platform registry, D29) need a digest.'
 spec:
   crd:
     spec:
@@ -18,6 +18,12 @@ spec:
             registries:
               type: array
               description: Allowed image prefixes, each ending with "/".
+              items:
+                type: string
+                pattern: /$
+            digestOnly:
+              type: array
+              description: Prefixes (also in registries) whose images must be pulled by digest; a tag there proves nothing.
               items:
                 type: string
                 pattern: /$
@@ -41,6 +47,16 @@ spec:
           some c in workload.all_containers
           not pinned(c.image)
           msg := sprintf("container <%v> image <%v> names no version: use a digest or a tag other than latest", [c.name, c.image])
+      }
+
+      # The platform registry on the laptop (D29): anyone on minikube's network can push a tag there, so only a digest says
+      # which bytes run.
+      violation contains {"msg": msg} if {
+          some c in workload.all_containers
+          some prefix in object.get(input.parameters, "digestOnly", [])
+          startswith(c.image, prefix)
+          not contains(last_segment(c.image), "@sha256:")
+          msg := sprintf("container <%v> image <%v> is from %v, whose tags are not trusted: pull it by digest", [c.name, c.image, prefix])
       }
 
       allowed_registry(image) if {

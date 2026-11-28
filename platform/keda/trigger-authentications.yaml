@@ -12,3 +12,18 @@ spec:
     - parameter: apiKey
       name: triage-queue-depth
       key: apiKey
+---
+# meetings (D34): KEDA's azure-queue scaler reads the length of the queue `meeting-events` itself, with the
+# storage connection the operator copies into keda (on AKS: workload identity instead, M7).
+apiVersion: keda.sh/v1alpha1
+kind: ClusterTriggerAuthentication
+metadata:
+  name: meetings-queue
+  labels:
+    platform.lab/managed: "true"
+    platform.lab/tenant: meetings
+spec:
+  secretTargetRef:
+    - parameter: connection
+      name: meetings-queue
+      key: connection

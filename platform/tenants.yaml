@@ -3,7 +3,8 @@
 # network policies. Edit this file, never the generated ones.
 #
 # Quotas are the laptop's (one 4-CPU, 6 GB node); AKS gets its own sizes in M5. A ResourceQuota counts requests
-# and memory limits; LoadBalancer and NodePort Services are not allowed at all (D17).
+# and memory limits; LoadBalancer and NodePort Services are not allowed at all (D17). Volumes are counted too, and
+# capped per tenant: a tenant without volumes gets none (D32).
 limits: # per container, every tenant (LimitRange max; no defaults, D17)
   cpu: "2"
   memory: 4Gi
@@ -17,19 +18,25 @@ tenants:
       requests.memory: 2Gi
       limits.memory: 4Gi
       pods: "20"
+      requests.storage: "0"
+      persistentvolumeclaims: "0"
   - name: voice
     source: arabic-voice-assistant
     owner: salmanamn
-    quota:
+    quota: # the laptop release (D33): one models volume
       requests.cpu: "2"
       requests.memory: 4Gi
       limits.memory: 6Gi
       pods: "20"
+      requests.storage: 1Gi
+      persistentvolumeclaims: "1"
   - name: meetings
     source: meeting-summarizer
     owner: salmanamn
-    quota:
-      requests.cpu: "1"
+    quota: # the laptop release (D34): Whisper's worker, its models Job and volume
+      requests.cpu: 1500m
       requests.memory: 3Gi
       limits.memory: 4Gi
       pods: "20"
+      requests.storage: 512Mi
+      persistentvolumeclaims: "1"

@@ -1,0 +1,71 @@
+# The voice tenant on the laptop cluster (D33): Project 4's chart at a pinned commit, its four images from the
+# platform registry (D29), the platform's values for this cluster. scripts/pin_release.py writes the commit and the
+# digests; scripts/render_tenants.py renders platform/rendered/voice.yaml; the platform's deploy path applies that.
+tenant: voice
+chart:
+  repo: https://github.com/salmanamn/arabic-voice-assistant
+  ref: "0cb095210b7dcfbc8a73753e3f06b08732528601" # quoted: an all-digit id would read as a number
+  path: deploy/charts/voice
+
+# The tenant's CI artifact for the pinned commit (a successful run of this workflow on main): the images it built
+# and tested, which pin_release.py loads and pushes into the platform registry. A push run's is kept 30 days
+# (Project 4 D38), a dispatched run's 1 day.
+artifact:
+  workflow: ci.yml
+  name: images
+
+# Every image the release runs, by digest (D30). `source`: the image's name in the artifact. `set`: the chart value
+# that gets the digest (the chart builds <images.registry>/voice-<name>@<digest>).
+images:
+  voice-gateway:
+    repository: 192.168.58.90:5000/voice-gateway
+    digest: sha256:87d8e6b9edff22cfdf5334becbaecc76c379e5c66aef1560651e7e78ae303a96
+    source: voice-gateway:ci
+    set: { images.digests.gateway: digest }
+  voice-models:
+    repository: 192.168.58.90:5000/voice-models
+    digest: sha256:d454e241277764d55f9ac8c1f5a40755284851d1a35898b5f215437952a3d637
+    source: voice-models:ci
+    set: { images.digests.models: digest }
+  voice-stt:
+    repository: 192.168.58.90:5000/voice-stt
+    digest: sha256:13b3bcdab446615ca656563b7cc25848cd00743ca118de6583a258d698a699df
+    source: voice-stt:ci
+    set: { images.digests.stt: digest }
+  voice-tts:
+    repository: 192.168.58.90:5000/voice-tts
+    digest: sha256:332f014ff3749a623a8d16bd6daae5042e30b7bcdc67e1746641e9eda089a31c
+    source: voice-tts:ci
+    set: { images.digests.tts: digest }
+
+# Nothing to create: the chart reads no Secret on the laptop (no Azure OpenAI, no Speech key).
+values:
+  images:
+    registry: 192.168.58.90:5000 # the platform registry (D29)
+    tag: unused # every image comes by digest
+    pullPolicy: IfNotPresent
+  # Whisper tiny and the fixed-answer chat, as in the tenant's own CI (Project 4 D34): this proves the hosting,
+  # not the model (phi4-mini would need 3 GB of the node's 6).
+  models:
+    names: [stt-tiny, tts-ar-kareem-medium]
+    storage: 512Mi
+  stt:
+    model: stt-tiny
+    resources:
+      requests: { cpu: 500m, memory: 512Mi }
+      limits: { memory: 1Gi }
+    hpa:
+      enabled: false
+  tts:
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { memory: 1Gi }
+  gateway:
+    resources:
+      requests: { cpu: 100m, memory: 64Mi }
+      limits: { memory: 256Mi }
+  ollama:
+    fake: true
+    modelId: ""
+  network:
+    egress: cidr # Calico: the model hosts by range (D31); Cilium FQDN rules on AKS (M7)
