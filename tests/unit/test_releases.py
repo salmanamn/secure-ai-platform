@@ -217,6 +217,8 @@ def test_keda_is_a_platform_namespace_everywhere():
     assert "keda" in values["postInstall"]["labelNamespace"]["extraNamespaces"]
     namespaces = list(yaml.safe_load_all((ROOT / "platform/cluster/namespaces.yaml").read_text(encoding="utf-8")))
     assert [n["metadata"]["name"] for n in namespaces] == ["keda"]
+    labels = namespaces[0]["metadata"]["labels"]
+    assert {labels[f"pod-security.kubernetes.io/{m}"] for m in ("enforce", "warn", "audit")} == {"restricted"}
 
 
 def test_keda_reads_secrets_only_in_its_own_namespace():
