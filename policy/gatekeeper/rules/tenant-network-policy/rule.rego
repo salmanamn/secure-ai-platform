@@ -69,3 +69,65 @@ allowed_egress(peer) if {
     object.keys(peer) == {"ipBlock"}
     peer.ipBlock.cidr in tenant_cidrs
 }
+# The internet, for a tenant the platform lists in internetEgress (D31): written 0.0.0.0/0 with every private range
+# excepted (so it never reaches the cluster, the node, the laptop's networks or another tenant's services), on the
+# tenant's listed TCP ports only, from pods the policy names. On Calico there are no names to allow; on AKS (M7) a
+# Cilium FQDN policy narrows it to the hosts.
+tenant_internet_ports := object.get(object.get(input.parameters, "internetEgress", {}), namespace, [])
+
+internet_peer(peer) if {
+    object.keys(peer) == {"ipBlock"}
+    peer.ipBlock.cidr == "0.0.0.0/0"
+}
+
+unexcepted(peer) := {r | some r in input.parameters.privateRanges; not excepted(peer, r)}
+
+excepted(peer, r) if r in object.get(peer.ipBlock, "except", [])
+
+allowed_egress(peer) if {
+    internet_peer(peer)
+    count(tenant_internet_ports) > 0
+    count(unexcepted(peer)) == 0
+}
+
+violation contains {"msg": msg} if {
+    some rule in object.get(np.spec, "egress", [])
+    some peer in object.get(rule, "to", [])
+    internet_peer(peer)
+    count(tenant_internet_ports) > 0
+    count(unexcepted(peer)) > 0
+    msg := sprintf("NetworkPolicy <%v>: egress to the internet must except the private ranges %v", [np.metadata.name, unexcepted(peer)])
+}
+
+violation contains {"msg": msg} if {
+    some rule in object.get(np.spec, "egress", [])
+    some peer in object.get(rule, "to", [])
+    internet_peer(peer)
+    not internet_ports_ok(rule)
+    msg := sprintf("NetworkPolicy <%v>: egress to the internet only on this tenant's TCP ports %v, each one named", [np.metadata.name, tenant_internet_ports])
+}
+
+internet_ports_ok(rule) if {
+    count(object.get(rule, "ports", [])) > 0
+    count([p | some p in rule.ports; not internet_port(p)]) == 0
+}
+
+internet_port(p) if {
+    object.get(p, "protocol", "TCP") == "TCP"
+    not p.endPort
+    p.port in tenant_internet_ports
+}
+
+violation contains {"msg": msg} if {
+    some rule in object.get(np.spec, "egress", [])
+    some peer in object.get(rule, "to", [])
+    internet_peer(peer)
+    selects_every_pod
+    msg := sprintf("NetworkPolicy <%v>: a policy that opens the internet must select its pods by label", [np.metadata.name])
+}
+
+selects_every_pod if {
+    selector := object.get(np.spec, "podSelector", {})
+    count(object.get(selector, "matchLabels", {})) == 0
+    count(object.get(selector, "matchExpressions", [])) == 0
+}

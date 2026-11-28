@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: case-registry-tag
+  namespace: voice
+  annotations:
+    test.platform.lab/expect: "whose tags are not trusted: pull it by digest"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: case-registry-tag
+  template:
+    metadata:
+      labels:
+        app: case-registry-tag
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: 192.168.58.90:5000/voice-stt:sha-0cb095210b7d
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi

@@ -3,13 +3,15 @@
 uv run python scripts/tenant_secrets.py <tenant> [--context NAME] [--rotate]
 
 Tenant admins can't read or write Secrets (D16), and the tenant's chart renders none, so the operator creates
-them before the release is applied. For the release in platform/releases/<tenant>.yaml:
-- <secretSettings.secretName> in the tenant namespace: the secret app settings the chart reads as env vars. On the
-  laptop they are the emulators' published development keys (not secrets, but never in a ConfigMap), pointed at
-  the addresses in the release's `lab` block, plus random values for the keys the platform makes up;
-- <functionKeys.secretName> in the tenant namespace: the Functions host keys as files (ticket-triage-agent D28),
-  random, one per function the release loads, plus the host, KEDA and Event Grid keys;
-- <tenant>-queue-depth in keda: KEDA's host key, the same value, for the ClusterTriggerAuthentication.
+them before the release is applied. For the release in platform/releases/<tenant>.yaml, its `secrets` block (D35):
+- settings.name in the tenant namespace: the secret app settings the chart reads as env vars. On the laptop they
+  are the emulators' published development keys (not secrets, but never in a ConfigMap), pointed at the addresses
+  in the release's `lab` block, plus random values for the keys the platform makes up;
+- functionKeys.name in the tenant namespace: the Functions host keys as files (ticket-triage-agent D28), random,
+  one per function the release loads, the host's two, and the release's `extra` ones (KEDA's, Event Grid's);
+- keda.name in keda: the one value KEDA's scaler needs (`from`: a key of the two Secrets above), under keda.key,
+  for the ClusterTriggerAuthentication of the same name.
+A release without a `secrets` block (voice) gets none.
 Existing values are kept, so a re-run changes nothing; --rotate makes new random ones (restart the pods after).
 Refuses any context but the laptop cluster's (versions.env MINIKUBE_PROFILE): these values only fit the emulators.
 No value is printed, passed on a command line or written to disk: manifests go to kubectl on stdin.
@@ -34,44 +36,66 @@ AZURITE_ACCOUNT_KEY = "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz
 RANDOM = object()
 
 
+def azurite(address: str) -> str:
+    return (
+        f"DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey={AZURITE_ACCOUNT_KEY};"
+        f"BlobEndpoint=http://{address}:10000/devstoreaccount1;"
+        f"QueueEndpoint=http://{address}:10001/devstoreaccount1;"
+        f"TableEndpoint=http://{address}:10002/devstoreaccount1;"
+    )
+
+
 def lab_settings(lab: dict) -> dict[str, object]:
     """Secret settings on the laptop: the emulators at the release's addresses; RANDOM = made up here."""
-    return {
-        "ServiceBusConnection": (
-            f"Endpoint=sb://{lab['servicebus']};SharedAccessKeyName=RootManageSharedAccessKey;"
-            f"SharedAccessKey={SERVICEBUS_EMULATOR_KEY};UseDevelopmentEmulator=true;"
-        ),
-        "COSMOS_KEY": COSMOS_EMULATOR_KEY,
-        "AzureWebJobsStorage": (
-            f"DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey={AZURITE_ACCOUNT_KEY};"
-            f"BlobEndpoint=http://{lab['azurite']}:10000/devstoreaccount1;"
-            f"QueueEndpoint=http://{lab['azurite']}:10001/devstoreaccount1;"
-            f"TableEndpoint=http://{lab['azurite']}:10002/devstoreaccount1;"
-        ),
+    available: dict[str, object] = {
         "EVENTGRID_TOPIC_KEY": RANDOM,  # the lab Event Grid stub's topic key
         "OPENAI_API_KEY": RANDOM,  # the fake LLM accepts any key
     }
+    if "servicebus" in lab:
+        available["ServiceBusConnection"] = (
+            f"Endpoint=sb://{lab['servicebus']};SharedAccessKeyName=RootManageSharedAccessKey;"
+            f"SharedAccessKey={SERVICEBUS_EMULATOR_KEY};UseDevelopmentEmulator=true;"
+        )
+    if "cosmos" in lab:
+        available["COSMOS_KEY"] = COSMOS_EMULATOR_KEY
+    if "azurite" in lab:
+        available["AzureWebJobsStorage"] = azurite(lab["azurite"])
+        available["RecordingsStorage"] = azurite(lab["azurite"])  # meetings: the recordings account and its queue
+    return available
 
 
-def function_key_names(functions: list[str]) -> list[str]:
+def function_key_names(functions: list[str], extra: list[str]) -> list[str]:
     """The files the Functions host reads in read-only Kubernetes mode: it can't create a missing one."""
-    names = ["host.master", "host.function.default", "host.function.keda", "host.systemKey.eventgrid_extension"]
-    return names + [f"functions.{f.lower()}.default" for f in functions]
+    return ["host.master", "host.function.default", *extra] + [f"functions.{f.lower()}.default" for f in functions]
 
 
 def plan(release: dict) -> list[tuple[str, str, dict[str, object]]]:
-    """(namespace, name, {key: value or RANDOM}) for every Secret the release needs."""
-    tenant, values = release["tenant"], release["values"]
-    available = lab_settings(release["lab"])
-    wanted = values["secretSettings"]["keys"]
-    missing = [k for k in wanted if k not in available]
+    """(namespace, name, {key: value or RANDOM}) for every Secret the release needs in its namespace."""
+    tenant, wanted = release["tenant"], release.get("secrets")
+    if not wanted:
+        return []
+    available = lab_settings(release.get("lab", {}))
+    keys = wanted["settings"]["keys"]
+    missing = [k for k in keys if k not in available]
     if missing:
         raise SystemExit(f"FAIL no laptop value for secret setting(s) {', '.join(missing)}")
-    functions = values["functions"]["http"] + values["functions"]["worker"]
+    functions = release["values"]["functions"]["http"] + release["values"]["functions"]["worker"]
+    names = function_key_names(functions, wanted["functionKeys"].get("extra", []))
     return [
-        (tenant, values["secretSettings"]["secretName"], {k: available[k] for k in wanted}),
-        (tenant, values["functionKeys"]["secretName"], dict.fromkeys(function_key_names(functions), RANDOM)),
+        (tenant, wanted["settings"]["name"], {k: available[k] for k in keys}),
+        (tenant, wanted["functionKeys"]["name"], dict.fromkeys(names, RANDOM)),
     ]
+
+
+def keda_secret(release: dict, written: dict[str, dict[str, str]]) -> tuple[str, dict[str, str]] | None:
+    """(name, {key: value}) for KEDA's namespace: the value `from` names, out of the Secrets just written."""
+    wanted = (release.get("secrets") or {}).get("keda")
+    if not wanted:
+        return None
+    values = {k: v for data in written.values() for k, v in data.items()}
+    if wanted["from"] not in values:
+        raise SystemExit(f"FAIL secrets.keda.from: {wanted['from']} is in none of the release's Secrets")
+    return wanted["name"], {wanted["key"]: values[wanted["from"]]}
 
 
 def kubectl(context: str | None, *args: str, stdin: str | None = None) -> subprocess.CompletedProcess:
@@ -136,14 +160,15 @@ def main() -> int:
             return 1
         kept = sum(1 for k in data if k in have and have[k] == data[k])
         print(f"OK   secret {namespace}/{name}: {len(data)} keys ({kept} kept, {len(data) - kept} new)")
-    keys_secret = release["values"]["functionKeys"]["secretName"]
-    keda = {"apiKey": written[keys_secret]["host.function.keda"]}
-    name = f"{args.tenant}-queue-depth"
-    applied = kubectl(context, "apply", "-f", "-", stdin=manifest("keda", name, keda, args.tenant))
-    if applied.returncode != 0:
-        print(f"FAIL secret keda/{name}: {applied.stderr.strip()[-200:]}")
-        return 1
-    print(f"OK   secret keda/{name}: KEDA's host key for {args.tenant}")
+    if not secrets_planned:
+        print(f"OK   {args.tenant}: no Secrets (the release lists none)")
+    if keda := keda_secret(release, written):
+        name, data = keda
+        applied = kubectl(context, "apply", "-f", "-", stdin=manifest("keda", name, data, args.tenant))
+        if applied.returncode != 0:
+            print(f"FAIL secret keda/{name}: {applied.stderr.strip()[-200:]}")
+            return 1
+        print(f"OK   secret keda/{name}: {', '.join(data)} for {args.tenant}'s scaler")
     return 0
 
 

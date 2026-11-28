@@ -22,10 +22,12 @@ metadata:
     platform.lab/managed: 'true'
 spec:
   hard:
-    requests.cpu: '1'
+    requests.cpu: 1500m
     requests.memory: 3Gi
     limits.memory: 4Gi
     pods: '20'
+    requests.storage: 512Mi
+    persistentvolumeclaims: '1'
     services.loadbalancers: '0'
     services.nodeports: '0'
 ---

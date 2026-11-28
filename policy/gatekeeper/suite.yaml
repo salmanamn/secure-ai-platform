@@ -16,6 +16,10 @@ tests:
     object: rules/allowed-images/cases/allowed-excluded-namespace.yaml
     assertions:
     - violations: 'no'
+  - name: allowed-platform-registry-digest
+    object: rules/allowed-images/cases/allowed-platform-registry-digest.yaml
+    assertions:
+    - violations: 'no'
   - name: allowed-tag
     object: rules/allowed-images/cases/allowed-tag.yaml
     assertions:
@@ -45,6 +49,11 @@ tests:
     assertions:
     - violations: 'yes'
       message: names no version
+  - name: disallowed-platform-registry-tag
+    object: rules/allowed-images/cases/disallowed-platform-registry-tag.yaml
+    assertions:
+    - violations: 'yes'
+      message: 'whose tags are not trusted: pull it by digest'
   - name: disallowed-registry
     object: rules/allowed-images/cases/disallowed-registry.yaml
     assertions:
@@ -129,6 +138,10 @@ tests:
     object: rules/tenant-network-policy/cases/allowed-ingress-from-keda.yaml
     assertions:
     - violations: 'no'
+  - name: allowed-internet-for-downloads
+    object: rules/tenant-network-policy/cases/allowed-internet-for-downloads.yaml
+    assertions:
+    - violations: 'no'
   - name: allowed-same-namespace
     object: rules/tenant-network-policy/cases/allowed-same-namespace.yaml
     assertions:
@@ -187,6 +200,36 @@ tests:
     assertions:
     - violations: 'yes'
       message: an ingress rule without from admits every source
+  - name: disallowed-internet-every-pod
+    object: rules/tenant-network-policy/cases/disallowed-internet-every-pod.yaml
+    assertions:
+    - violations: 'yes'
+      message: must select its pods by label
+  - name: disallowed-internet-every-port
+    object: rules/tenant-network-policy/cases/disallowed-internet-every-port.yaml
+    assertions:
+    - violations: 'yes'
+      message: only on this tenant's TCP ports
+  - name: disallowed-internet-port-80
+    object: rules/tenant-network-policy/cases/disallowed-internet-port-80.yaml
+    assertions:
+    - violations: 'yes'
+      message: only on this tenant's TCP ports
+  - name: disallowed-internet-port-range
+    object: rules/tenant-network-policy/cases/disallowed-internet-port-range.yaml
+    assertions:
+    - violations: 'yes'
+      message: only on this tenant's TCP ports
+  - name: disallowed-internet-private-range-open
+    object: rules/tenant-network-policy/cases/disallowed-internet-private-range-open.yaml
+    assertions:
+    - violations: 'yes'
+      message: must except the private ranges
+  - name: disallowed-internet-tenant-without
+    object: rules/tenant-network-policy/cases/disallowed-internet-tenant-without.yaml
+    assertions:
+    - violations: 'yes'
+      message: is not this tenant's pods
 - name: tenant-role-binding
   template: templates/k8splatformtenantrolebinding.yaml
   constraint: rules/tenant-role-binding/constraint.yaml

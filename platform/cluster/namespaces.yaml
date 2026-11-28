@@ -7,8 +7,8 @@ metadata:
   name: keda
   labels:
     platform.lab/managed: "true"
-    # KEDA's pods meet "restricted" (its chart: non-root, seccomp, no capabilities); enforced at "baseline" so a
-    # chart change can't stop the autoscaler, and every "restricted" gap shows as a warning and in the audit.
-    pod-security.kubernetes.io/enforce: baseline
+    # KEDA's pods meet "restricted" (its chart: non-root, seccomp, no capabilities): a server dry run of this label
+    # listed no pod in violation on 2026-11-28 (D22), so it is enforced, not only warned about.
+    pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/warn: restricted
     pod-security.kubernetes.io/audit: restricted

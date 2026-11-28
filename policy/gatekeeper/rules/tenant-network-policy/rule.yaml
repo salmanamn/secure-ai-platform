@@ -5,7 +5,9 @@ description: >-
   in ingressNamespaces (KEDA's), on egress the namespaces listed in egressNamespaces (kube-system, for DNS) and only
   the address ranges listed for that tenant, written exactly as listed. Namespaces are named exactly, by
   kubernetes.io/metadata.name. It may not admit traffic from other namespaces or addresses, and no rule may leave
-  out its peers, because a rule without "from" or "to" matches every source or destination (D18, D24).
+  out its peers, because a rule without "from" or "to" matches every source or destination (D18, D24). A tenant
+  listed in internetEgress may reach the internet as 0.0.0.0/0 with every one of privateRanges excepted, on its listed
+  TCP ports only, from pods selected by label (D31).
 parameters:
   ingressNamespaces:
     type: array
@@ -24,3 +26,15 @@ parameters:
       type: array
       items:
         type: string
+  internetEgress:
+    type: object
+    description: Per tenant namespace, the TCP ports its pods may use to reach the internet (D31).
+    additionalProperties:
+      type: array
+      items:
+        type: integer
+  privateRanges:
+    type: array
+    description: Ranges an internet rule must except, every one of them (exact strings).
+    items:
+      type: string

@@ -3,11 +3,17 @@ title: Images from the platform's registries, by tag or digest
 description: >-
   Every container image (init and ephemeral ones included) starts with one of the allowed registry prefixes and names
   a version: a digest, or a tag that is not "latest". A prefix ends with "/", so "ghcr.io/salmanamn/" does not admit
-  "ghcr.io/salmanamnx/" (D6).
+  "ghcr.io/salmanamnx/" (D6). Images from a digestOnly prefix (the platform registry, D29) need a digest.
 parameters:
   registries:
     type: array
     description: Allowed image prefixes, each ending with "/".
+    items:
+      type: string
+      pattern: "/$"
+  digestOnly:
+    type: array
+    description: Prefixes (also in registries) whose images must be pulled by digest; a tag there proves nothing.
     items:
       type: string
       pattern: "/$"
