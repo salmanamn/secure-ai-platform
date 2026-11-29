@@ -4,7 +4,7 @@ Generated from the headings of [decisions.md](decisions.md) by `scripts/decision
 hand. `tests/unit/test_decisions.py` fails when this file and the headings disagree, or when a number is
 missing or used twice.
 
-35 decisions (D1–D35): 6 updated by a later one, 2 with a status of
+44 decisions (D1–D44): 8 updated by a later one, 2 with a status of
 their own (open questions, workarounds); the rest accepted as written.
 
 | # | Decision | Status |
@@ -13,7 +13,7 @@ their own (open questions, workarounds); the rest accepted as written.
 | [D2](decisions.md#d2--this-repo-holds-the-platform-tenant-code-stays-in-its-repos) | This repo holds the platform; tenant code stays in its repos | accepted |
 | [D3](decisions.md#d3--tenancy-one-namespace-per-tenant-labelled-with-its-owner) | Tenancy: one namespace per tenant, labelled with its owner | accepted |
 | [D4](decisions.md#d4--rules-judge-the-workload-not-only-the-pod) | Rules judge the workload, not only the pod | accepted |
-| [D5](decisions.md#d5--gatekeeper-rules-as-sources-three-checks-of-the-same-cases) | Gatekeeper, rules as sources, three checks of the same cases | accepted; updated by D21 |
+| [D5](decisions.md#d5--gatekeeper-rules-as-sources-three-checks-of-the-same-cases) | Gatekeeper, rules as sources, three checks of the same cases | accepted; updated by D21, D36 |
 | [D6](decisions.md#d6--images-from-the-platforms-registries-with-a-version) | Images: from the platform's registries, with a version | proven on the cluster (M2, `docs/evidence/m2-tenancy.txt`): `kubectl debug --profile=restricted` with a docker.io image is refused by `platform-allowed-images`, with an MCR image admitted |
 | [D7](decisions.md#d7--pod-security-is-pod-security-admission-at-restricted-gatekeeper-makes-it-mandatory) | Pod security is Pod Security Admission at "restricted"; Gatekeeper makes it mandatory | accepted |
 | [D8](decisions.md#d8--containers-request-cpu-and-memory-and-limit-memory-no-cpu-limit) | Containers request CPU and memory and limit memory; no CPU limit | accepted |
@@ -30,17 +30,26 @@ their own (open questions, workarounds); the rest accepted as written.
 | [D19](decisions.md#d19--tenant-role-bindings-grant-tenant-roles-to-that-tenant-only) | Tenant role bindings grant tenant roles to that tenant only | accepted |
 | [D20](decisions.md#d20--the-live-tenancy-check) | The live tenancy check | accepted; updated by D21 |
 | [D21](decisions.md#d21--evidence-only-from-a-cluster-that-answered-before-and-after-the-run-updates-d5-d20) | Evidence only from a cluster that answered before and after the run | accepted; updates D5, D20 |
-| [D22](decisions.md#d22--keda-is-a-platform-component-and-reads-no-tenants-secrets) | KEDA is a platform component, and reads no tenant's Secrets | accepted |
+| [D22](decisions.md#d22--keda-is-a-platform-component-and-reads-no-tenants-secrets) | KEDA is a platform component, and reads no tenant's Secrets | accepted; updated by D36 |
 | [D23](decisions.md#d23--tenant-data-services-on-the-laptop-a-range-on-minikubes-network-updates-d18) | Tenant data services on the laptop: a range on minikube's network | accepted; updates D18 |
 | [D24](decisions.md#d24--tenant-ingress-from-platform-namespaces-named-exactly-updates-d18) | Tenant ingress from platform namespaces, named exactly | accepted; updates D18 |
 | [D25](decisions.md#d25--tenant-releases-the-tenants-own-chart-at-a-pinned-commit-rendered-and-committed) | Tenant releases: the tenant's own chart at a pinned commit, rendered and committed | accepted; updated by D30 |
 | [D26](decisions.md#d26--tenant-secrets-are-the-operators-on-the-laptop-emulator-keys-and-random-host-keys) | Tenant Secrets are the operator's: on the laptop, emulator keys and random host keys | accepted; updated by D35 |
 | [D27](decisions.md#d27--the-first-tenant-on-the-laptop-ticket-triage) | The first tenant on the laptop: ticket triage | accepted |
 | [D28](decisions.md#d28--the-tenant-check) | The tenant check | accepted |
-| [D29](decisions.md#d29--the-platform-registry-on-the-laptop-the-stand-in-for-acr-by-digest-only) | The platform registry on the laptop: the stand-in for ACR, by digest only | accepted |
+| [D29](decisions.md#d29--the-platform-registry-on-the-laptop-the-stand-in-for-acr-by-digest-only) | The platform registry on the laptop: the stand-in for ACR, by digest only | accepted; updated by D39 |
 | [D30](decisions.md#d30--releases-list-every-image-they-run-updates-d25) | Releases list every image they run | accepted; updates D25 |
 | [D31](decisions.md#d31--the-internet-for-download-jobs-by-tenant-on-listed-ports-private-ranges-excepted-updates-d18) | The internet for download Jobs, by tenant, on listed ports, private ranges excepted | accepted; updates D18 |
 | [D32](decisions.md#d32--volumes-are-counted-and-capped-per-tenant-updates-d17) | Volumes are counted and capped per tenant | accepted; updates D17 |
 | [D33](decisions.md#d33--the-second-tenant-the-voice-assistant) | The second tenant: the voice assistant | accepted |
 | [D34](decisions.md#d34--the-third-tenant-the-meeting-summarizer) | The third tenant: the meeting summarizer | accepted |
 | [D35](decisions.md#d35--the-operators-secrets-come-from-the-releases-secrets-block-updates-d26) | The operator's Secrets come from the release's `secrets` block | accepted; updates D26 |
+| [D36](decisions.md#d36--m5s-choices-for-aks-the-laptops-helm-installs-136-a-public-api-server-for-the-operator-service-bus-premium-updates-d5-d22) | M5's choices for AKS: the laptop's Helm installs, 1.36, a public API server for the operator, Service Bus Premium | accepted; updates D5, D22 |
+| [D37](decisions.md#d37--the-spoke-one-vnet-peered-with-project-1s-hub-private-dns-for-every-endpoint) | The spoke: one VNet peered with Project 1's hub, private DNS for every endpoint | accepted |
+| [D38](decisions.md#d38--the-cluster-project-4s-aks-in-the-spoke) | The cluster: Project 4's AKS in the spoke | accepted |
+| [D39](decisions.md#d39--the-registry-on-aks-acr-premium-behind-a-private-endpoint-updates-d29) | The registry on AKS: ACR Premium behind a private endpoint | accepted; updates D29 |
+| [D40](decisions.md#d40--the-tenants-data-services-private-endpoints-entra-id-only) | The tenants' data services: private endpoints, Entra ID only | accepted |
+| [D41](decisions.md#d41--identities-and-vaults-one-identity-per-tenant-one-vault-per-tenant-with-secrets) | Identities and vaults: one identity per tenant, one vault per tenant with secrets | accepted |
+| [D42](decisions.md#d42--infrastructure-as-code-one-composition-module-a-plan-gate-against-floci-az-ci-deploys) | Infrastructure as code: one composition module, a plan gate against floci-az, CI deploys | accepted |
+| [D43](decisions.md#d43--project-1s-bootstrap-this-repos-federated-credentials-and-six-more-assignable-roles) | Project 1's bootstrap: this repo's federated credentials and six more assignable roles | accepted |
+| [D44](decisions.md#d44--what-an-evening-costs-and-what-m5-doesnt-prove) | What an evening costs, and what M5 doesn't prove | accepted |

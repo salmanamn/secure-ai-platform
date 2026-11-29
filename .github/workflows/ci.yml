@@ -16,6 +16,7 @@ concurrency:
 
 env:
   UV_VERSION: "0.13.8"
+  TF_VERSION: "1.17.1" # = versions.env TERRAFORM_VERSION (scripts/iac.sh refuses another)
 
 jobs:
   lint:
@@ -88,3 +89,56 @@ jobs:
         run: gator verify policy/gatekeeper/suite.yaml
       - name: Policy must fail (every mutation caught by the unit tests, the rule mutations by gator too)
         run: uv run python scripts/policy_must_fail.py --require-gator
+
+  iac-static:
+    name: iac-static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: Install uv
+        run: pipx install "uv==${UV_VERSION}"
+      - name: Install Checkov and Conftest (versions.env, Conftest checksum-verified)
+        run: |
+          CONFTEST_DIR="$RUNNER_TEMP/bin" ./scripts/iac.sh install-tools
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: fmt · validate · Checkov per env · policy unit tests (D42)
+        run: ./scripts/iac.sh static
+
+  iac-plan:
+    name: iac-plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      floci-az: # the same pinned image as docker-compose.yml (a unit test keeps them equal)
+        image: floci/floci-az:0.16.0@sha256:f9d7552c9c02be84f12e266d6201ff52c1f23421af94943cbf687526ded89790
+        env:
+          FLOCI_AZ_TLS_ENABLED: "true"
+          FLOCI_AZ_SERVICES_ACR_MOCKED: "true"
+          FLOCI_AZ_SERVICES_AKS_MOCKED: "true"
+        ports:
+          - 4577:4577
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false # keep `terraform show -json` output clean
+      - name: Install uv
+        run: pipx install "uv==${UV_VERSION}"
+      - name: Install Checkov and Conftest
+        run: |
+          CONFTEST_DIR="$RUNNER_TEMP/bin" ./scripts/iac.sh install-tools
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Wait for floci-az and trust its certificate
+        run: ./scripts/iac.sh wait-floci && ./scripts/trust-floci-cert.sh
+      - name: The whole platform planned vs floci-az -> Conftest gate -> every IaC mutation denied (D42)
+        run: ./scripts/iac.sh gate

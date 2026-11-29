@@ -1,0 +1,101 @@
+# Terraform gate (D42): the whole platform planned against floci-az 0.16.0, 2026-11-28T22:58:38Z
+# terraform 1.17.1, conftest 0.71.1
+Plan: 104 to add, 0 to change, 0 to destroy.
+resources by type:
+        1 azurerm_cognitive_account
+        2 azurerm_cognitive_deployment
+        1 azurerm_container_registry
+        2 azurerm_cosmosdb_account
+        2 azurerm_cosmosdb_sql_container
+        2 azurerm_cosmosdb_sql_database
+        2 azurerm_cosmosdb_sql_role_assignment
+        1 azurerm_eventgrid_system_topic
+        1 azurerm_eventgrid_system_topic_event_subscription
+        4 azurerm_federated_identity_credential
+        2 azurerm_key_vault
+        1 azurerm_kubernetes_cluster
+       11 azurerm_monitor_diagnostic_setting
+        1 azurerm_network_security_group
+        7 azurerm_private_dns_zone
+       14 azurerm_private_dns_zone_virtual_network_link
+       10 azurerm_private_endpoint
+        1 azurerm_resource_group
+        1 azurerm_resource_group_template_deployment
+       19 azurerm_role_assignment
+        1 azurerm_servicebus_namespace
+        1 azurerm_servicebus_queue
+        2 azurerm_storage_account
+        2 azurerm_storage_container
+        1 azurerm_storage_queue
+        2 azurerm_subnet
+        1 azurerm_subnet_network_security_group_association
+        5 azurerm_user_assigned_identity
+        1 azurerm_virtual_network
+        2 azurerm_virtual_network_peering
+        1 random_string
+46 tests, 46 passed, 0 warnings, 0 failures, 0 exceptions
+OK       baseline: 46 tests, 46 passed, 0 warnings, 0 failures, 0 exceptions
+DENIED   cluster-local-accounts           module.platform.module.cluster.azurerm_kubernetes_cluster.this: local accounts must be disabled (Entra ID only, D38)
+DENIED   cluster-kubernetes-rbac-only     module.platform.module.cluster.azurerm_kubernetes_cluster.this: Azure RBAC for Kubernetes authorization must be on (D38)
+DENIED   cluster-no-oidc-issuer           module.platform.module.cluster.azurerm_kubernetes_cluster.this: the OIDC issuer must be on (workload identity, D41)
+DENIED   cluster-no-workload-identity     module.platform.module.cluster.azurerm_kubernetes_cluster.this: workload identity must be on (D41)
+DENIED   cluster-policy-add-on            module.platform.module.cluster.azurerm_kubernetes_cluster.this: no Azure Policy add-on: Gatekeeper comes from its chart and fails closed (D36)
+DENIED   cluster-keda-add-on              module.platform.module.cluster.azurerm_kubernetes_cluster.this: no KEDA add-on: KEDA comes from its chart, restricted to its namespace's Secrets (D36)
+DENIED   cluster-no-secret-rotation       module.platform.module.cluster.azurerm_kubernetes_cluster.this: the Key Vault CSI driver must be on with secret rotation (D41)
+DENIED   cluster-api-from-anywhere        module.platform.module.cluster.azurerm_kubernetes_cluster.this: the API server must answer the operator's /32 addresses only (D36)
+DENIED   cluster-api-unrestricted         module.platform.module.cluster.azurerm_kubernetes_cluster.this: the API server must answer the operator's /32 addresses only (D36)
+DENIED   cluster-floating-version         module.platform.module.cluster.azurerm_kubernetes_cluster.this: pin the Kubernetes minor version (D38)
+DENIED   cluster-localdns-version         module.platform.module.cluster.azurerm_kubernetes_cluster.this: Kubernetes 1.37 turns on AKS LocalDNS, which azurerm can't turn off (D38)
+DENIED   cluster-calico                   module.platform.module.cluster.azurerm_kubernetes_cluster.this: Cilium network policy with Advanced Container Networking security (FQDN rules, D38)
+DENIED   cluster-no-fqdn-filtering        module.platform.module.cluster.azurerm_kubernetes_cluster.this: Cilium network policy with Advanced Container Networking security (FQDN rules, D38)
+DENIED   cluster-system-identity          module.platform.module.cluster.azurerm_kubernetes_cluster.this: the control plane runs as its user-assigned identity (its one role, on the node subnet, D38)
+DENIED   cluster-big-node                 module.platform.module.cluster.azurerm_kubernetes_cluster.this: one F8a(l)s_v6 node, no autoscaler, Free tier (the evening's cost, D44)
+DENIED   cluster-autoscaler               module.platform.module.cluster.azurerm_kubernetes_cluster.this: one F8a(l)s_v6 node, no autoscaler, Free tier (the evening's cost, D44)
+DENIED   cluster-second-pool              module.platform.module.cluster.azurerm_kubernetes_cluster_node_pool.user: no second node pool (D38)
+DENIED   peering-forwarded-traffic        module.platform.module.network.azurerm_virtual_network_peering.spoke_to_hub: allow_forwarded_traffic must be false: nothing transits the hub (D37)
+DENIED   peering-gateway-transit          module.platform.module.network.azurerm_virtual_network_peering.hub_to_spoke: allow_gateway_transit must be false: nothing transits the hub (D37)
+DENIED   public-ip                        module.platform.azurerm_public_ip.extra: no public IP of the platform's own (the cluster's load balancer has AKS's, D37)
+DENIED   dns-auto-registration            module.platform.module.network.azurerm_private_dns_zone_virtual_network_link.this["blob-hub"]: no auto-registration in a private endpoint zone (D37)
+DENIED   pe-subnet-nsg-ignored            module.platform.module.network.azurerm_subnet.pe: the endpoint subnet's NSG must apply to its endpoints (D37)
+DENIED   nsg-open-inbound                 module.platform.module.network.azurerm_network_security_group.pe: rule allow-https-anywhere admits inbound traffic from anywhere (D37)
+DENIED   nsg-no-deny-all                  module.platform.module.network.azurerm_network_security_group.pe: needs a final inbound deny-all rule (D37)
+DENIED   servicebus-public                module.platform.module.servicebus[0].azurerm_servicebus_namespace.this: public network access must be off (D40)
+DENIED   cosmos-public                    module.platform.module.cosmos_meetings[0].azurerm_cosmosdb_account.this: public network access must be off (D40)
+DENIED   openai-public                    module.platform.module.openai[0].azurerm_cognitive_account.this: public network access must be off (D40)
+DENIED   storage-public                   module.platform.module.storage_triage[0].azurerm_storage_account.this: public network access off, or default Deny with no IP or subnet rule (D40)
+DENIED   storage-ip-rule                  module.platform.module.storage_meetings[0].azurerm_storage_account.this: public network access off, or default Deny with no IP or subnet rule (D40)
+DENIED   registry-open                    module.platform.module.registry.azurerm_container_registry.this: public endpoint default Deny, the operator's /32s only (D39)
+DENIED   registry-wide-range              module.platform.module.registry.azurerm_container_registry.this: public endpoint default Deny, the operator's /32s only (D39)
+DENIED   vault-trusted-services           module.platform.module.vault["meetings"].azurerm_key_vault.this: public endpoint default Deny, no bypass, the operator's /32s only (D41)
+DENIED   vault-from-anywhere              module.platform.module.vault["meetings"].azurerm_key_vault.this: public endpoint default Deny, no bypass, the operator's /32s only (D41)
+DENIED   servicebus-sas                   module.platform.module.servicebus[0].azurerm_servicebus_namespace.this: local_auth_enabled must be false (Entra ID only, D40)
+DENIED   cosmos-keys                      module.platform.module.cosmos_meetings[0].azurerm_cosmosdb_account.this: local_authentication_enabled must be false (Entra ID only, D40)
+DENIED   storage-shared-key               module.platform.module.storage_meetings[0].azurerm_storage_account.this: shared_access_key_enabled must be false (Entra ID only, D40)
+DENIED   openai-api-keys                  module.platform.module.openai[0].azurerm_cognitive_account.this: local_auth_enabled must be false (Entra ID only, D40)
+DENIED   registry-admin-user              module.platform.module.registry.azurerm_container_registry.this: admin_enabled must be false (Entra ID only, D40)
+DENIED   registry-anonymous-pull          module.platform.module.registry.azurerm_container_registry.this: no anonymous pull (D39)
+DENIED   vault-access-policies            module.platform.module.vault["meetings"].azurerm_key_vault.this: rbac_authorization_enabled must be true (Entra ID only, D40)
+DENIED   vault-no-purge-protection        module.platform.module.vault["meetings"].azurerm_key_vault.this: purge protection on (D41)
+DENIED   storage-public-blobs             module.platform.module.storage_meetings[0].azurerm_storage_account.this: no public blobs (D40)
+DENIED   storage-old-tls                  module.platform.module.storage_meetings[0].azurerm_storage_account.this: min_tls_version must be TLS1_2 (D40)
+DENIED   cosmos-old-tls                   module.platform.module.cosmos_meetings[0].azurerm_cosmosdb_account.this: minimal_tls_version must be Tls12 (D40)
+DENIED   cosmos-no-endpoint               module.platform.module.cosmos_meetings[0].azurerm_cosmosdb_account.this: no private endpoint in its module (D40)
+DENIED   queue-no-endpoint                module.platform.module.storage_meetings[0].azurerm_storage_account.this: has queues, so needs private endpoints for blob and queue (has {"blob"}, D40)
+DENIED   servicebus-two-units             module.platform.module.servicebus[0].azurerm_servicebus_namespace.this: Premium (private endpoints) with one messaging unit (D36, D44)
+DENIED   servicebus-standard              module.platform.module.servicebus[0].azurerm_servicebus_namespace.this: Premium (private endpoints) with one messaging unit (D36, D44)
+DENIED   openai-provisioned-throughput    module.platform.module.openai[0].azurerm_cognitive_deployment.this["gpt-5.4-mini"]: pay-per-token deployments only, no provisioned throughput (D44)
+DENIED   registry-basic                   module.platform.module.registry.azurerm_container_registry.this: Premium, the tier with private endpoints (D39)
+DENIED   role-owner                       module.platform.azurerm_role_assignment.deployer_cluster_admin: role 8e3af657-a8ff-443c-a75c-2fe8c4bcb635 is not one the platform assigns (D41)
+DENIED   role-to-group                    module.platform.azurerm_role_assignment.kubelet_pull: principals are identities or the operator, never groups (D41)
+DENIED   operator-blob-owner              module.platform.azurerm_role_assignment.operator_vault["triage"]: the operator holds cluster admin and Secrets Officer only (D41)
+DENIED   workload-secrets-officer         module.platform.azurerm_role_assignment.workload["triage_vault"]: Secrets Officer is the operator's; workloads read their vault (Secrets User, D41)
+DENIED   network-contributor-elsewhere    module.platform.azurerm_role_assignment.kubelet_pull: Network Contributor only for the control plane on the node subnet (D38)
+DENIED   cluster-admin-for-a-tenant       module.platform.azurerm_role_assignment.workload["voice_openai"]: cluster admin only for the deployer and the operator (D38)
+DENIED   workload-role-unnamed            module.platform.azurerm_role_assignment.workload["openai"]: workload roles are named <identity>_<what> (D41)
+DENIED   identity-for-default-account     module.platform.azurerm_federated_identity_credential.workload["voice"]: subject system:serviceaccount:voice:default is not a tenant's own service account or KEDA's operator (D41)
+DENIED   identity-in-another-namespace    module.platform.azurerm_federated_identity_credential.workload["triage"]: subject system:serviceaccount:meetings:triage is not a tenant's own service account or KEDA's operator (D41)
+DENIED   identity-other-audience          module.platform.azurerm_federated_identity_credential.workload["keda"]: audience api://AzureADTokenExchange only (D41)
+DENIED   diagnostics-other-workspace      module.platform.module.cluster.azurerm_monitor_diagnostic_setting.cluster[0]: diagnostics go to log-slz-platform (D42)
+DENIED   diagnostics-missing              module.platform.module.openai[0].azurerm_cognitive_account.this: no diagnostic setting in its module (D42)
+DENIED   cluster-full-audit-log           module.platform.module.cluster.azurerm_monitor_diagnostic_setting.cluster[0]: the cluster logs kube-audit-admin and guard, nothing else (got {"kube-audit"})
+63/63 mutations denied

@@ -1,0 +1,172 @@
+name: deploy
+
+# The platform on Azure (infra/envs/azure) through GitHub OIDC, the flow of Projects 3-5 (D42):
+#   pull_request  -> plan (id-slz-plan) + Conftest gate on that exact plan + summary. Not a required check.
+#   dispatch      -> apply | destroy: plan -> gate -> encrypted artifact -> approval (environment azure) ->
+#                    terraform apply of that exact plan (id-slz-apply). tenant_services: the tenants' data services,
+#                    vaults and identities too (M7); off, the platform alone (M6).
+on:
+    pull_request:
+        branches: [main]
+        paths:
+            - "infra/**"
+            - ".github/workflows/deploy.yml"
+    workflow_dispatch:
+        inputs:
+            action:
+                description: "What to do to the Azure lab"
+                type: choice
+                options: [apply, destroy]
+                default: apply
+            tenant_services:
+                description: "The tenants' data services, vaults and identities (M7)"
+                type: boolean
+                default: false
+
+permissions:
+    contents: read
+
+concurrency:
+    group: tfstate-aiplat-azure
+    cancel-in-progress: false
+
+env:
+    TF_VERSION: "1.17.1"
+    TF_IN_AUTOMATION: "true"
+    TF_INPUT: "false"
+    ARM_USE_OIDC: "true"
+    ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+    ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+    TF_VAR_subscription_id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+    TF_VAR_operator_object_id: ${{ vars.OPERATOR_OBJECT_ID }}
+    TF_VAR_deployer_object_id: ${{ vars.APPLY_PRINCIPAL_ID }}
+    TF_VAR_operator_ip_ranges: ${{ vars.OPERATOR_IP_RANGES }} # a list, e.g. ["203.0.113.10/32"]
+    TF_VAR_tenant_services: ${{ inputs.tenant_services && 'true' || 'false' }}
+    RESOURCE_GROUP: rg-aiplat-azure
+
+jobs:
+    plan:
+        # Dependabot runs get no repo secrets -> OIDC init fails.
+        if: github.actor != 'dependabot[bot]'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        permissions:
+            contents: read
+            id-token: write
+        env:
+            ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID_PLAN }}
+        defaults:
+            run:
+                working-directory: infra/envs/azure
+        outputs:
+            changes: ${{ steps.plan.outputs.changes }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+
+            - uses: hashicorp/setup-terraform@v4
+              with:
+                  terraform_version: ${{ env.TF_VERSION }}
+                  terraform_wrapper: false
+
+            - name: Install Conftest (versions.env, checksum-verified)
+              working-directory: .
+              run: |
+                  CONFTEST_DIR="$RUNNER_TEMP/bin" ./scripts/install-conftest.sh
+                  echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+            - name: terraform init
+              run: terraform init -backend-config=backend.hcl
+
+            - name: terraform plan
+              id: plan
+              run: |
+                  set +e
+                  terraform plan ${{ inputs.action == 'destroy' && '-destroy' || '' }} \
+                    -lock-timeout=5m -detailed-exitcode -out=tfplan
+                  code=$?
+                  set -e
+                  if [ "$code" -eq 1 ]; then exit 1; fi
+                  echo "changes=$([ "$code" -eq 2 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+            # The plan that will be applied passes the same policies as the floci-az plan in ci.yml (D42).
+            - name: Policy gate on this exact plan
+              if: inputs.action != 'destroy'
+              run: |
+                  set -o pipefail
+                  terraform show -json tfplan > plan.json
+                  conftest test --no-color --policy ../../policy plan.json | grep -E "^FAIL|tests,"
+                  rm -f plan.json
+
+            - name: Plan summary
+              run: |
+                  {
+                    echo "### terraform plan (${{ inputs.action || 'pull_request' }}, tenant_services=${TF_VAR_tenant_services})"
+                    echo '```'
+                    terraform show -no-color tfplan | grep -E '^  # |^Plan:|^No changes' | sed "s/${ARM_SUBSCRIPTION_ID}/***/g"
+                    echo '```'
+                  } >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Encrypt plan
+              if: github.event_name == 'workflow_dispatch' && steps.plan.outputs.changes == 'true'
+              env:
+                  TF_PLAN_KEY: ${{ secrets.TF_PLAN_KEY }}
+              run: openssl enc -aes-256-cbc -pbkdf2 -salt -in tfplan -out tfplan.enc -pass env:TF_PLAN_KEY
+
+            - uses: actions/upload-artifact@v7
+              if: github.event_name == 'workflow_dispatch' && steps.plan.outputs.changes == 'true'
+              with:
+                  name: tfplan
+                  path: infra/envs/azure/tfplan.enc
+                  retention-days: 1
+
+    apply:
+        needs: plan
+        if: github.event_name == 'workflow_dispatch' && needs.plan.outputs.changes == 'true'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
+        environment: azure
+        permissions:
+            contents: read
+            id-token: write
+        env:
+            ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID_APPLY }}
+        defaults:
+            run:
+                working-directory: infra/envs/azure
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+
+            - uses: hashicorp/setup-terraform@v4
+              with:
+                  terraform_version: ${{ env.TF_VERSION }}
+                  terraform_wrapper: false
+
+            - name: terraform init
+              run: terraform init -backend-config=backend.hcl
+
+            - uses: actions/download-artifact@v8
+              with:
+                  name: tfplan
+                  path: infra/envs/azure
+
+            - name: Decrypt plan
+              env:
+                  TF_PLAN_KEY: ${{ secrets.TF_PLAN_KEY }}
+              run: openssl enc -d -aes-256-cbc -pbkdf2 -in tfplan.enc -out tfplan -pass env:TF_PLAN_KEY
+
+            - name: terraform apply (${{ inputs.action }})
+              run: terraform apply -lock-timeout=5m tfplan
+
+            # AKS deletes its node resource group (scale set, disks, load balancer, public IP) itself.
+            - name: Both resource groups are gone
+              if: inputs.action == 'destroy'
+              working-directory: .
+              run: |
+                  ./scripts/az-login-oidc.sh
+                  for rg in "$RESOURCE_GROUP" "$RESOURCE_GROUP-nodes"; do
+                    test "$(az group exists --name "$rg")" = false && echo "OK   $rg deleted"
+                  done

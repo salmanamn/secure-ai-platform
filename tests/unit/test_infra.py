@@ -1,0 +1,73 @@
+"""The Terraform and the rest of the platform agree (D42): tenants, Kubernetes version, queue names, roles.
+
+Terraform can't run here, and the plan doesn't carry these as plain values everywhere, so the tests read the .tf
+files' few literal lines that the laptop cluster, the releases and the Conftest gate also depend on.
+"""
+
+import re
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+MODULES = ROOT / "infra" / "modules"
+
+
+def read(rel: str) -> str:
+    return (ROOT / rel).read_text(encoding="utf-8")
+
+
+def test_terraform_tenants_are_the_platforms():
+    tenants_tf = read("infra/modules/platform/tenants.tf")
+    in_terraform = re.findall(r"^\s+(\w+)\s+= \{ vault = (?:true|false) \}", tenants_tf, re.MULTILINE)
+    in_spec = [t["name"] for t in yaml.safe_load(read("platform/tenants.yaml"))["tenants"]]
+    assert in_terraform == in_spec
+
+
+def test_kubernetes_minor_is_the_laptops():
+    laptop = re.search(r"^KUBERNETES_VERSION=v(1\.\d+)\.\d+$", read("versions.env"), re.MULTILINE).group(1)
+    for rel in ("infra/modules/cluster/variables.tf", "infra/modules/platform/variables.tf"):
+        block = re.search(r'variable "kubernetes_version" \{(.*?)\n\}', read(rel), re.DOTALL).group(1)
+        assert re.search(r'default\s+= "([0-9.]+)"', block).group(1) == laptop, rel
+
+
+def test_queue_names_are_the_releases():
+    tenants_tf = read("infra/modules/platform/tenants.tf")
+    triage = re.search(r'triage_queue\s+= "([^"]+)"', tenants_tf).group(1)
+    meetings = re.search(r'meetings_queue\s+= "([^"]+)"', tenants_tf).group(1)
+    assert f'TICKETS_QUEUE: "{triage}"' in read("platform/rendered/triage.yaml")
+    assert f"queueName: {meetings}" in read("platform/rendered/meetings.yaml")
+
+
+def test_every_role_terraform_assigns_is_one_the_gate_allows():
+    guid = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+    assigned = set()
+    for path in MODULES.rglob("*.tf"):
+        assigned |= set(re.findall(rf"roleDefinitions/({guid})", path.read_text(encoding="utf-8")))
+        assigned |= set(re.findall(rf'^\s+\w+\s+= "({guid})"$', path.read_text(encoding="utf-8"), re.MULTILINE))
+    allowed = set(re.findall(rf'"({guid})": "', read("infra/policy/identity.rego")))
+    assert assigned, "no role ids found"
+    assert assigned <= allowed, sorted(assigned - allowed)
+
+
+def test_endpoint_subresources_are_the_modules():
+    used = set(re.findall(r'subresource\s+= "(\w+)"', "".join(p.read_text() for p in MODULES.rglob("*.tf"))))
+    used |= {"blob", "queue"}  # the storage module passes each.value
+    allowed = set(
+        re.findall(
+            r'"(\w+)"', re.search(r"contains\(\[(.*?)\]", read("infra/modules/private_endpoint/variables.tf")).group(1)
+        )
+    )
+    assert used == allowed
+
+
+def test_ci_runs_the_composes_floci_az():
+    image = re.search(r"image: (floci/floci-az:\S+)", read("docker-compose.yml")).group(1)
+    assert f"image: {image}" in read(".github/workflows/ci.yml")
+    assert "@sha256:" in image
+
+
+def test_ci_terraform_is_versions_env():
+    pinned = re.search(r"^TERRAFORM_VERSION=(\S+)$", read("versions.env"), re.MULTILINE).group(1)
+    assert f'TF_VERSION: "{pinned}"' in read(".github/workflows/ci.yml")
+    assert f'TF_VERSION: "{pinned}"' in read(".github/workflows/deploy.yml")
