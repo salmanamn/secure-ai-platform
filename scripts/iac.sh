@@ -18,9 +18,11 @@ POLICY=infra/policy
 export TF_IN_AUTOMATION=1 CHECKPOINT_DISABLE=1
 
 install_tools() {
+  local dir=${CONFTEST_DIR:-$HOME/.local/bin}
   uv tool install --quiet "checkov==${CHECKOV_VERSION}"
-  CONFTEST_DIR=${CONFTEST_DIR:-$HOME/.local/bin} ./scripts/install-conftest.sh
-  checkov --version && conftest --version | head -1
+  CONFTEST_DIR=$dir ./scripts/install-conftest.sh
+  # By its path: in CI the directory joins PATH only from the next step ($GITHUB_PATH).
+  checkov --version && "$dir/conftest" --version | head -1
 }
 
 # envs/local has no backend: its init downloads the providers once; later runs reuse them (no registry access).
