@@ -6,7 +6,7 @@ Capstone of the Cloud AI Architect portfolio: one Kubernetes platform that hosts
 [meeting-summarizer](https://github.com/salmanamn/meeting-summarizer)) on minikube and then on AKS, with one
 admission policy, tenant isolation, workload identity, Key Vault CSI and private endpoints.
 
-**Status:** M4 — three tenants on a laptop cluster: ticket triage (M3), the voice assistant and the meeting summarizer (M4); M1: the admission policy; M2: tenant isolation. Decisions: [docs/decisions.md](docs/decisions.md)
+**Status:** M5 — the platform on Azure as Terraform, gated against floci-az (nothing applied yet); M1–M4: the admission policy, tenant isolation and three tenants on a laptop cluster. Decisions: [docs/decisions.md](docs/decisions.md)
 ([index](docs/decisions-index.md)).
 
 ## Admission policy (M1–M4)
@@ -56,6 +56,25 @@ and KEDA scales it from zero on that queue. `scripts/check_voice.py` speaks one 
 ([evidence](docs/evidence/m4-voice.txt)); `scripts/check_meetings.py` uploads a meeting and waits for its summary
 ([evidence](docs/evidence/m4-meetings.txt)).
 
+## Azure (M5)
+
+`infra/` is the platform on Azure, one composition module (`infra/modules/platform`) for two environments:
+`infra/envs/local` plans it against floci-az for the gate, `infra/envs/azure` is what CI applies with the CI
+identities of [secure-landing-zone](https://github.com/salmanamn/secure-landing-zone) (its D27).
+
+- A spoke VNet peered with that repo's hub; private DNS zones for every endpoint, linked to both.
+- AKS 1.36: Entra ID with Azure RBAC and no local accounts, workload identity, Key Vault CSI, Cilium with FQDN
+  policies, the API server answering the operator's address only (CI goes through run command). Gatekeeper and
+  KEDA are the laptop's Helm installs, not the add-ons: the add-on's Gatekeeper fails open (D36).
+- ACR Premium behind a private endpoint, pulled by the kubelet only, in place of the laptop's registry.
+- With `tenant_services` (the tenants' evening): Service Bus Premium, Cosmos DB, storage, Event Grid's blob events
+  to the meetings queue and one Azure OpenAI account, every one with its public endpoint off and local auth off;
+  a vault per tenant with secrets; one workload identity per tenant, federated to its service account.
+
+The gate (`./scripts/iac.sh static` and `gate`, CI's `iac-static` and `iac-plan`): Checkov per environment,
+49 policy tests, then the full plan (104 resources) through 46 Conftest rules and 63 mutations that must each be
+denied ([evidence](docs/evidence/m5-iac-gate.txt)).
+
 ## Run it
 
 ```bash
@@ -65,6 +84,7 @@ uv sync && uv run pytest
 ./scripts/platform.sh tenants && ./scripts/platform.sh keda && ./scripts/registry.sh up
 ./scripts/platform.sh tenant triage && ./scripts/platform.sh tenant voice && ./scripts/platform.sh tenant meetings
 uv run python scripts/live_cases.py && uv run python scripts/check_tenancy.py && uv run python scripts/check_voice.py
+docker compose up -d floci-az && ./scripts/trust-floci-cert.sh && ./scripts/iac.sh static && ./scripts/iac.sh gate
 ```
 
 ## Licence

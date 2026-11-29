@@ -1,0 +1,17 @@
+# The IaC emulator only (D42): floci-az for the Terraform plan gate. The tenants' emulators live in their own repos'
+# compose files. Same port as the other projects' floci-az: run one at a time. Plan only, so nothing is created in
+# it; the cluster and registry are mocked anyway (no k3s or registry container per resource).
+services:
+  floci-az:
+    image: floci/floci-az:0.16.0@sha256:f9d7552c9c02be84f12e266d6201ff52c1f23421af94943cbf687526ded89790
+    container_name: aiplat-floci-az
+    restart: unless-stopped
+    environment:
+      FLOCI_AZ_TLS_ENABLED: "true" # azurerm talks HTTPS only (scripts/trust-floci-cert.sh)
+      FLOCI_AZ_STORAGE_MODE: persistent
+      FLOCI_AZ_SERVICES_ACR_MOCKED: "true"
+      FLOCI_AZ_SERVICES_AKS_MOCKED: "true"
+    volumes:
+      - ./data/floci:/app/data
+    ports:
+      - "127.0.0.1:4577:4577" # ARM + data planes

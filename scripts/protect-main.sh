@@ -8,7 +8,7 @@ set -euo pipefail
 
 REPO=${REPO:-salmanamn/secure-ai-platform}
 REF=${1:?usage: protect-main.sh <ref with green CI>}
-CHECKS=(lint unit policy)
+CHECKS=(lint unit policy iac-static iac-plan)
 
 runs=$(gh api "repos/$REPO/commits/$REF/check-runs?per_page=100" \
   --jq '.check_runs[] | [.name, (.conclusion // "pending"), (.app.id | tostring)] | @tsv')

@@ -319,6 +319,35 @@ MUTATIONS = [
         "    extra: [host.function.keda]\n",
         engines=("pytest",),
     ),
+    # M5: the Terraform agrees with the rest of the platform (D42, tests/unit/test_infra.py)
+    Mutation(
+        "terraform-tenant-renamed",
+        "infra/modules/platform/tenants.tf",
+        "    voice    = { vault = false }",
+        "    speech   = { vault = false }",
+        engines=("pytest",),
+    ),
+    Mutation(
+        "terraform-kubernetes-not-the-laptops",
+        "infra/modules/platform/variables.tf",
+        '  default = "1.36"\n',
+        '  default = "1.35"\n',
+        engines=("pytest",),
+    ),
+    Mutation(
+        "terraform-queue-renamed",
+        "infra/modules/platform/tenants.tf",
+        'triage_queue    = "tickets"',
+        'triage_queue    = "tickets-v2"',
+        engines=("pytest",),
+    ),
+    Mutation(
+        "terraform-role-the-gate-refuses",
+        "infra/modules/platform/main.tf",
+        '"5e0bd9bd-7b93-4f28-af87-19fc36ad61bd"',
+        '"a001fd3d-188f-4b5d-821b-7da978bf7442"',
+        engines=("pytest",),
+    ),
     # M3: evidence only from a cluster that answered (D21)
     Mutation(
         "readiness-not-checked",

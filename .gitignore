@@ -10,3 +10,12 @@ __pycache__/
 out/
 # Tenant charts fetched by scripts/render_tenants.py
 .cache/
+# Terraform
+.terraform/
+.terraform-validate/
+*.tfstate
+*.tfstate.*
+*.tfplan
+infra/envs/*/plan.json
+infra/envs/azure/terraform.tfvars
+data/floci/
