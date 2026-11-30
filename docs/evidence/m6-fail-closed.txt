@@ -1,0 +1,14 @@
+date: 2026-11-30T16:22Z
+context: aks-aiplat-azure
+OK   controller before the check: expected 2/2 ready, seen 2/2 ready
+OK   one of the controller pods deleted, compliant pod in triage: expected 5/5 admitted, seen 5/5 admitted
+OK   controller replaced: expected rollout complete, seen rollout complete
+OK   controller scaled to 0: expected no controller pod, seen none
+OK   controller down, compliant pod in triage: expected failed calling webhook, seen failed calling webhook
+OK   controller down, pod in kube-system: expected admitted, seen admitted
+OK   controller down, pod in keda: expected admitted, seen admitted
+OK   controller down, cluster-scoped ClusterRole: expected admitted, seen admitted
+OK   controller scaled back: expected 2/2 ready, seen 2/2 ready
+OK   controller back, compliant pod in triage: expected admitted, seen admitted
+OK   controller back, pod without automountServiceAccountToken in triage: expected denied by platform-no-sa-token, seen denied by platform-no-sa-token
+11/11 checks as expected

@@ -1,0 +1,35 @@
+# The platform on AKS from the laptop (scripts/aks.sh), 2026-11-30T16:31Z
+cluster: aks-aiplat-azure, registry: <registry> (ACR), node subnet endpoints: 10.110.1.0/26
+OK   server v1.36.5, 1 node(s): Standard_F8as_v6
+OK   run command: exit 0 in 1 s; gatekeeper absent; aks-command labels {"kubernetes.io/metadata.name":"aks-command"}5
+OK   gatekeeper 3.23.1 (aks): 2 controller replica(s) ready, extra-namespaces on kube-system
+OK   template k8splatformallowedimages created
+OK   template k8splatformcontainerresources created
+OK   template k8splatformnoserviceaccounttoken created
+OK   template k8splatformtenantnamespace created
+OK   template k8splatformtenantnetworkpolicy created
+OK   template k8splatformtenantrolebinding created
+OK   platform-allowed-images: <registry>.azurecr.io/ added, digest only
+OK   platform-allowed-images enforced
+OK   platform-container-resources enforced
+OK   platform-no-sa-token enforced
+OK   platform-tenant-namespace enforced
+OK   platform-tenant-network-policy enforced
+OK   platform-tenant-role-binding enforced
+OK   keda 2.21.1: 2 cluster trigger authentication(s)
+OK   run command: exit 0 in 1 s; gatekeeper 2; aks-command labels {"kubernetes.io/metadata.name":"aks-command"}10
+OK   pushed probe/python:3.12.16-2-azl3.0.20261120 from the laptop into the registry (digest sha256:ce5e4b14e84c…)
+OK   registry image by tag: denied by platform-allowed-images (digest only)
+OK   registry image by digest: admitted, pulled by the node, pod Ready
+OK   <registry>.azurecr.io resolves to 10.110.1.5, in the endpoints' subnet 10.110.1.0/26
+OK   <registry>.uaenorth.data.azurecr.io resolves to 10.110.1.4, in the endpoints' subnet 10.110.1.0/26
+OK   gatekeeper gatekeeper:v3.23.1: controller 2/2 ready, budget minAvailable 1, webhook failurePolicy Fail
+OK   keda keda:2.21.1: 3/3 deployments ready
+OK   platform-allowed-images: enforced by 3 pod(s), 0 audit violations
+OK   platform-container-resources: enforced by 3 pod(s), 0 audit violations
+OK   platform-no-sa-token: enforced by 3 pod(s), 0 audit violations
+OK   platform-tenant-namespace: enforced by 3 pod(s), 0 audit violations
+OK   platform-tenant-network-policy: enforced by 3 pod(s), 0 audit violations
+OK   platform-tenant-role-binding: enforced by 3 pod(s), 0 audit violations
+OK   namespaces: aks-command default gatekeeper-system keda kube-node-lease kube-public kube-system meetings triage voice
+32 OK, 0 FAIL

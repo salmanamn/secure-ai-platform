@@ -1,0 +1,17 @@
+# aks-aiplat-azure, the platform alone (M6), 2026-11-30T16:30Z
+Allocatable:
+  cpu:                7820m
+  ephemeral-storage:  60274066538
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  memory:             30462932Ki
+  pods:               110
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests     Limits
+  --------           --------     ------
+  cpu                1531m (19%)  13392m (171%)
+  memory             2194Mi (7%)  16253216Ki (53%)
+  ephemeral-storage  0 (0%)       0 (0%)
+  hugepages-1Gi      0 (0%)       0 (0%)
+  hugepages-2Mi      0 (0%)       0 (0%)
