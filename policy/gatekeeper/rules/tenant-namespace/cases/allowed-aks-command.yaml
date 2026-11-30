@@ -1,0 +1,6 @@
+# AKS creates aks-command for run command (`az aks command invoke`) and starts its command pods there: a platform
+# namespace, exempt like the cluster's own (D45). On minikube the live check creates it, dry run only.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: aks-command

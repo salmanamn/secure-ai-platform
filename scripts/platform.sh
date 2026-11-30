@@ -9,6 +9,11 @@
 #        ./scripts/platform.sh images NAME  pull a release's images into the node, by digest (D29, D30)
 #        ./scripts/platform.sh tenant NAME  a tenant's Secrets, then its rendered release (D25, D26)
 #        ./scripts/platform.sh status       templates, constraints and their audit violations
+#
+# The target is the laptop's minikube unless PLATFORM_TARGET=aks (scripts/aks.sh sets it, D45): then Gatekeeper gets
+# platform/gatekeeper/values-aks.yaml on top of values.yaml, platform-allowed-images gets the registry in
+# PLATFORM_REGISTRY (the ACR login server and a slash), and `images` refuses (ACR is filled by scripts/aks.sh).
+# Each target refuses the other's kubectl context, so a laptop step can't land on AKS or the reverse.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -16,6 +21,36 @@ cd "$(dirname "$0")/.."
 source versions.env
 
 constraints=(policy/gatekeeper/rules/*/constraint.yaml)
+TARGET=${PLATFORM_TARGET:-laptop}
+WORK=${XDG_CACHE_HOME:-$HOME/.cache}/aiplat-aks # not /tmp: WSL clears it on restart
+
+check_target() {
+  local context
+  context=$(kubectl config current-context 2>/dev/null || true)
+  case $TARGET in
+    laptop)
+      [[ $context != aks-* ]] || { echo "FAIL context $context is an AKS cluster: PLATFORM_TARGET=aks (scripts/aks.sh)"; exit 2; }
+      ;;
+    aks)
+      [[ $context == aks-* ]] || { echo "FAIL PLATFORM_TARGET=aks but the context is ${context:-none}"; exit 2; }
+      [[ ${PLATFORM_REGISTRY:-} == */ ]] || { echo "FAIL PLATFORM_TARGET=aks needs PLATFORM_REGISTRY=<login server>/"; exit 2; }
+      ;;
+    *)
+      echo "FAIL PLATFORM_TARGET must be laptop or aks, not $TARGET"
+      exit 2
+      ;;
+  esac
+}
+
+constraint_file() { # the file to apply for a constraint: on AKS, platform-allowed-images with the registry (D45)
+  if [[ $TARGET == aks && $1 == */allowed-images/constraint.yaml ]]; then
+    mkdir -p "$WORK"
+    uv run python scripts/build_policy.py --with-registry "$PLATFORM_REGISTRY" >"$WORK/allowed-images.yaml"
+    echo "$WORK/allowed-images.yaml"
+  else
+    echo "$1"
+  fi
+}
 
 apply_retry() { # file: a constraint's kind exists a few seconds after its template reports created
   for _ in $(seq 10); do
@@ -39,18 +74,22 @@ wait_enforced() { # kind name: every Gatekeeper pod reports the constraint enfor
   return 1
 }
 
+[[ -z ${1:-} ]] || check_target
+
 case "${1:-}" in
   namespaces)
     kubectl apply -f platform/cluster/namespaces.yaml
     ;;
   gatekeeper)
+    values=(-f platform/gatekeeper/values.yaml)
+    if [[ $TARGET == aks ]]; then values+=(-f platform/gatekeeper/values-aks.yaml); fi
     helm repo add gatekeeper https://open-policy-agent.github.io/gatekeeper/charts --force-update >/dev/null
     helm upgrade --install gatekeeper gatekeeper/gatekeeper --version "$GATEKEEPER_VERSION" \
-      --namespace gatekeeper-system --create-namespace -f platform/gatekeeper/values.yaml --wait --timeout 10m >/dev/null
+      --namespace gatekeeper-system --create-namespace "${values[@]}" --wait --timeout 10m >/dev/null
     for d in gatekeeper-controller-manager gatekeeper-audit; do
       kubectl -n gatekeeper-system rollout status "deploy/$d" --timeout=180s >/dev/null
     done
-    echo "OK   gatekeeper $GATEKEEPER_VERSION: $(kubectl get ns kube-system -o jsonpath='{.metadata.labels.admission\.gatekeeper\.sh/ignore}') on kube-system"
+    echo "OK   gatekeeper $GATEKEEPER_VERSION ($TARGET): $(kubectl -n gatekeeper-system get deploy gatekeeper-controller-manager -o jsonpath='{.status.readyReplicas}') controller replica(s) ready, $(kubectl get ns kube-system -o jsonpath='{.metadata.labels.admission\.gatekeeper\.sh/ignore}') on kube-system"
     ;;
   policy)
     kubectl apply -f policy/gatekeeper/templates/ >/dev/null
@@ -60,8 +99,9 @@ case "${1:-}" in
       echo "OK   template $name created"
     done
     for c in "${constraints[@]}"; do
-      apply_retry "$c"
+      apply_retry "$(constraint_file "$c")"
     done
+    if [[ $TARGET == aks ]]; then echo "OK   platform-allowed-images: $PLATFORM_REGISTRY added, digest only"; fi
     for c in "${constraints[@]}"; do
       kind=$(awk '/^kind:/ {print $2; exit}' "$c")
       name=$(awk '/^  name:/ {print $2; exit}' "$c")
@@ -92,6 +132,7 @@ case "${1:-}" in
     ;;
   images)
     name=${2:?usage: $0 images NAME}
+    [[ $TARGET == laptop ]] || { echo "FAIL images is the laptop's registry path; on AKS: scripts/aks.sh"; exit 2; }
     # pre-pull the release's images into the node by digest (M1 lesson: before anything waits on them)
     for ref in $(uv run python scripts/render_tenants.py --images "$name"); do
       for attempt in 1 2 3 4 5; do

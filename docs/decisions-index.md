@@ -4,7 +4,7 @@ Generated from the headings of [decisions.md](decisions.md) by `scripts/decision
 hand. `tests/unit/test_decisions.py` fails when this file and the headings disagree, or when a number is
 missing or used twice.
 
-44 decisions (D1–D44): 8 updated by a later one, 2 with a status of
+45 decisions (D1–D45): 10 updated by a later one, 2 with a status of
 their own (open questions, workarounds); the rest accepted as written.
 
 | # | Decision | Status |
@@ -44,12 +44,13 @@ their own (open questions, workarounds); the rest accepted as written.
 | [D33](decisions.md#d33--the-second-tenant-the-voice-assistant) | The second tenant: the voice assistant | accepted |
 | [D34](decisions.md#d34--the-third-tenant-the-meeting-summarizer) | The third tenant: the meeting summarizer | accepted |
 | [D35](decisions.md#d35--the-operators-secrets-come-from-the-releases-secrets-block-updates-d26) | The operator's Secrets come from the release's `secrets` block | accepted; updates D26 |
-| [D36](decisions.md#d36--m5s-choices-for-aks-the-laptops-helm-installs-136-a-public-api-server-for-the-operator-service-bus-premium-updates-d5-d22) | M5's choices for AKS: the laptop's Helm installs, 1.36, a public API server for the operator, Service Bus Premium | accepted; updates D5, D22 |
+| [D36](decisions.md#d36--m5s-choices-for-aks-the-laptops-helm-installs-136-a-public-api-server-for-the-operator-service-bus-premium-updates-d5-d22) | M5's choices for AKS: the laptop's Helm installs, 1.36, a public API server for the operator, Service Bus Premium | accepted; updates D5, D22; updated by D45 |
 | [D37](decisions.md#d37--the-spoke-one-vnet-peered-with-project-1s-hub-private-dns-for-every-endpoint) | The spoke: one VNet peered with Project 1's hub, private DNS for every endpoint | accepted |
-| [D38](decisions.md#d38--the-cluster-project-4s-aks-in-the-spoke) | The cluster: Project 4's AKS in the spoke | accepted |
+| [D38](decisions.md#d38--the-cluster-project-4s-aks-in-the-spoke) | The cluster: Project 4's AKS in the spoke | accepted; updated by D45 |
 | [D39](decisions.md#d39--the-registry-on-aks-acr-premium-behind-a-private-endpoint-updates-d29) | The registry on AKS: ACR Premium behind a private endpoint | accepted; updates D29 |
 | [D40](decisions.md#d40--the-tenants-data-services-private-endpoints-entra-id-only) | The tenants' data services: private endpoints, Entra ID only | accepted |
 | [D41](decisions.md#d41--identities-and-vaults-one-identity-per-tenant-one-vault-per-tenant-with-secrets) | Identities and vaults: one identity per tenant, one vault per tenant with secrets | accepted |
 | [D42](decisions.md#d42--infrastructure-as-code-one-composition-module-a-plan-gate-against-floci-az-ci-deploys) | Infrastructure as code: one composition module, a plan gate against floci-az, CI deploys | accepted |
 | [D43](decisions.md#d43--project-1s-bootstrap-this-repos-federated-credentials-and-six-more-assignable-roles) | Project 1's bootstrap: this repo's federated credentials and six more assignable roles | accepted |
 | [D44](decisions.md#d44--what-an-evening-costs-and-what-m5-doesnt-prove) | What an evening costs, and what M5 doesn't prove | accepted |
+| [D45](decisions.md#d45--m6s-choices-for-the-first-aks-evening-the-laptop-deploys-two-gatekeeper-controllers-no-entra-groups-yet-updates-d36-d38) | M6's choices for the first AKS evening: the laptop deploys, two Gatekeeper controllers, no Entra groups yet | accepted; updates D36, D38 |
