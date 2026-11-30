@@ -63,7 +63,7 @@ variable "kubernetes_version" {
 
 variable "node_size" {
   type    = string
-  default = "Standard_F8als_v6"
+  default = "Standard_F8as_v6"
 }
 
 variable "tenant_services" {

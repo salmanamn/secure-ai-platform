@@ -18,6 +18,7 @@ spec:
       - kube-node-lease
       - gatekeeper-system
       - keda # KEDA, the platform's autoscaler (D22)
+      - aks-command # AKS's run command pods (az aks command invoke), D45
   parameters:
     registries:
       - ghcr.io/salmanamn/

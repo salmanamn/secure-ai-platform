@@ -99,6 +99,10 @@ tests:
   template: templates/k8splatformtenantnamespace.yaml
   constraint: rules/tenant-namespace/constraint.yaml
   cases:
+  - name: allowed-aks-command
+    object: rules/tenant-namespace/cases/allowed-aks-command.yaml
+    assertions:
+    - violations: 'no'
   - name: allowed-platform
     object: rules/tenant-namespace/cases/allowed-platform.yaml
     assertions:

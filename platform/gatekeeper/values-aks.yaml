@@ -1,0 +1,9 @@
+# Gatekeeper on AKS: on top of values.yaml (scripts/platform.sh with PLATFORM_TARGET=aks, D45). Helm chart gatekeeper
+# 3.23.1; both keys exist in the chart's values.yaml (replicas: 3, pdb.controllerManager.minAvailable: 1 by default).
+# Two controller replicas on the one node: the webhook fails closed (D10), so a restart or an eviction of one pod
+# must leave the other answering. The budget keeps one up through a drain; with one replica the same budget would
+# stop a node-image upgrade from draining the node. Two replicas don't survive the node itself.
+replicas: 2
+pdb:
+  controllerManager:
+    minAvailable: 1

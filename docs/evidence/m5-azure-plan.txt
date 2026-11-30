@@ -1,4 +1,4 @@
-]633;E;echo "# envs/azure planned from the laptop (stack down), $(date -u +%FT%TZ)";3d9d57b7-2d3e-4c49-8a61-1357be9b02d9]633;C# envs/azure planned from the laptop (stack down), 2026-11-29T16:10:20Z
+# envs/azure planned from the laptop (stack down), 2026-11-29T16:10:20Z
 ## tenant_services = false (M6)
 Plan: 40 to add, 0 to change, 0 to destroy.
 46 tests, 46 passed, 0 warnings, 0 failures, 0 exceptions

@@ -12,7 +12,9 @@ release is pinned, stays in its range, renders no Secret or exposed Service, kee
 ConfigMaps, and fits its quota (D25-D27) (M3). The platform registry is pulled by digest only (D29); only listed
 tenants reach the internet, on their ports, with every private range excepted, from pods named by label (D31);
 volumes are capped (D32); KEDA reads a tenant's queue through its own namespace, a release runs exactly the
-images it lists, and the operator writes no key nothing uses (D33-D35) (M4).
+images it lists, and the operator writes no key nothing uses (D33-D35) (M4). On AKS, run command's namespace is a
+platform namespace, the cluster's registry is pulled by digest only, Gatekeeper runs two controllers, and the
+fail-closed check reports a webhook that fails open (D45) (M6).
 
 The script works on a temporary copy of the repository (tracked and new files, not ignored ones), regenerates the
 templates and the tenancy objects there (scripts/build_policy.py, scripts/build_platform.py), and runs the unit tests
@@ -354,6 +356,35 @@ MUTATIONS = [
         "scripts/cluster_ready.py",
         '    if result.returncode == 0 and result.stdout.strip() == "ok":\n',
         "    if True:\n",
+        engines=("pytest",),
+    ),
+    # M6: AKS (D45): run command's namespace is the platform's, ACR by digest only, two Gatekeeper controllers, a
+    # fail-closed check that notices a webhook failing open
+    Mutation(
+        "aks-command-judged-as-tenant",
+        f"{RULES}/tenant-namespace/constraint.yaml",
+        "      - aks-command # AKS's run command pods (az aks command invoke), D45\n",
+        "",
+    ),
+    Mutation(
+        "aks-registry-by-tag",
+        "scripts/build_policy.py",
+        '    result["spec"]["parameters"].setdefault("digestOnly", []).append(prefix)\n',
+        "",
+        engines=("pytest",),
+    ),
+    Mutation(
+        "gatekeeper-one-replica-on-aks",
+        "platform/gatekeeper/values-aks.yaml",
+        "replicas: 2\n",
+        "replicas: 1\n",
+        engines=("pytest",),
+    ),
+    Mutation(
+        "fail-closed-check-accepts-open",
+        "scripts/check_fail_closed.py",
+        '        ("compliant pod in triage", COMPLIANT.read_text(encoding="utf-8"), "failed calling webhook"),\n',
+        '        ("compliant pod in triage", COMPLIANT.read_text(encoding="utf-8"), "admitted"),\n',
         engines=("pytest",),
     ),
 ]

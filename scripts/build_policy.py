@@ -2,6 +2,8 @@
 
 uv run python scripts/build_policy.py            write policy/gatekeeper/templates/*.yaml and suite.yaml
 uv run python scripts/build_policy.py --check    exit 1 if a generated file is not what the sources give
+uv run python scripts/build_policy.py --with-registry craiplatazure12345.azurecr.io/
+                                                  print platform-allowed-images with that registry added (AKS, D45)
 
 Sources, one directory per rule under policy/gatekeeper/rules/<rule>/:
 - rule.yaml        kind, title, description, parameters (the OpenAPI schema of the constraint's parameters)
@@ -16,6 +18,8 @@ cluster by scripts/live_cases.py. Generated files are committed and never edited
 """
 
 import argparse
+import copy
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -166,6 +170,26 @@ def outputs(policy: Path = POLICY) -> dict[Path, str]:
     return files
 
 
+REGISTRY_PREFIX = re.compile(r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]+)?/$")
+
+
+def with_registry(constraint: dict, prefix: str) -> dict:
+    """platform-allowed-images for a cluster with its own registry (AKS: the ACR login server, D39, D45): the prefix
+    joins `registries` and `digestOnly`, so its images are admitted by digest only, like the laptop's registry (D29).
+    The committed constraint stays the laptop's; the cases are unchanged on both clusters."""
+    if constraint.get("kind") != "K8sPlatformAllowedImages":
+        raise ValueError(f"not the allowed-images constraint: {constraint.get('kind')}")
+    if not REGISTRY_PREFIX.match(prefix):
+        raise ValueError(f"not a registry prefix (host[:port]/, lower case, no scheme): {prefix!r}")
+    parameters = constraint["spec"]["parameters"]
+    if prefix in parameters["registries"]:
+        raise ValueError(f"{prefix} is already allowed")
+    result = copy.deepcopy(constraint)
+    result["spec"]["parameters"]["registries"].append(prefix)
+    result["spec"]["parameters"].setdefault("digestOnly", []).append(prefix)
+    return result
+
+
 def problems(rules: list[Rule]) -> list[str]:
     """Rules the generator refuses: no case of one kind, a disallowed case without its expectation, a mismatch."""
     found = []
@@ -186,7 +210,16 @@ def problems(rules: list[Rule]) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="compare with the generated files, write nothing")
+    parser.add_argument("--with-registry", metavar="PREFIX", help="print platform-allowed-images with PREFIX added")
     args = parser.parse_args()
+    if args.with_registry:
+        rule = next(r for r in load_rules() if r.kind == "K8sPlatformAllowedImages")
+        try:
+            print(dump(with_registry(rule.constraint, args.with_registry)), end="")
+        except ValueError as error:
+            print(f"FAIL {error}", file=sys.stderr)
+            return 1
+        return 0
     errors = problems(load_rules())
     for error in errors:
         print(f"FAIL {error}")

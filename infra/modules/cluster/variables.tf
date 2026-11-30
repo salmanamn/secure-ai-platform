@@ -32,8 +32,8 @@ variable "kubernetes_version" {
 
 variable "node_size" {
   type        = string
-  default     = "Standard_F8als_v6"
-  description = "8 vCPU, 16 GiB: the three tenants' quotas, Gatekeeper, KEDA and the cluster's own pods (D38)"
+  default     = "Standard_F8as_v6"
+  description = "8 vCPU, 32 GiB (F8als_v6 not offered to this subscription in uaenorth, D45): the three tenants' quotas, Gatekeeper, KEDA and the cluster's own pods (D38)"
 }
 
 variable "node_subnet_id" {
