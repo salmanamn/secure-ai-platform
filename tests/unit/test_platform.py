@@ -248,3 +248,25 @@ def test_a_section_that_stops_still_writes_its_failure(monkeypatch, tmp_path):
     text = evidence.read_text()
     assert "FAIL network section: expected completed, seen probe triage/client not ready" in text
     assert text.rstrip().endswith("FAIL 1 of 1")
+
+
+@pytest.mark.parametrize(
+    ("output", "answer"),
+    [
+        ("yes\n", "yes"),
+        ("no\n", "no"),
+        (
+            "no - Azure does not have opinion for this non AAD user. If you are an AAD user, please set Extra:oid\n",
+            "no",
+        ),
+        ("no - Azure does not have opinion for this user.\n", "no"),
+        ("", "error"),
+        (
+            'error: the server doesn\'t have a resource type "widgets"\n',
+            'error: the server doesn\'t have a resource type "widgets"',
+        ),
+    ],
+)
+def test_can_i_answer_reads_the_first_word(output, answer):
+    """AKS adds Azure RBAC's reason to a `no` (M6 Step 11, D46); the answer is still `no`."""
+    assert check_tenancy.can_i_answer(output) == answer

@@ -4,7 +4,7 @@ Generated from the headings of [decisions.md](decisions.md) by `scripts/decision
 hand. `tests/unit/test_decisions.py` fails when this file and the headings disagree, or when a number is
 missing or used twice.
 
-45 decisions (D1–D45): 10 updated by a later one, 2 with a status of
+46 decisions (D1–D46): 10 updated by a later one, 2 with a status of
 their own (open questions, workarounds); the rest accepted as written.
 
 | # | Decision | Status |
@@ -54,3 +54,4 @@ their own (open questions, workarounds); the rest accepted as written.
 | [D43](decisions.md#d43--project-1s-bootstrap-this-repos-federated-credentials-and-six-more-assignable-roles) | Project 1's bootstrap: this repo's federated credentials and six more assignable roles | accepted |
 | [D44](decisions.md#d44--what-an-evening-costs-and-what-m5-doesnt-prove) | What an evening costs, and what M5 doesn't prove | accepted |
 | [D45](decisions.md#d45--m6s-choices-for-the-first-aks-evening-the-laptop-deploys-two-gatekeeper-controllers-no-entra-groups-yet-updates-d36-d38) | M6's choices for the first AKS evening: the laptop deploys, two Gatekeeper controllers, no Entra groups yet | accepted; updates D36, D38 |
+| [D46](decisions.md#d46--the-first-aks-evening-the-platform-alone-as-on-the-laptop-m6) | The first AKS evening: the platform alone, as on the laptop (M6) | accepted |

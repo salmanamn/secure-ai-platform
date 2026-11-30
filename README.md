@@ -6,7 +6,7 @@ Capstone of the Cloud AI Architect portfolio: one Kubernetes platform that hosts
 [meeting-summarizer](https://github.com/salmanamn/meeting-summarizer)) on minikube and then on AKS, with one
 admission policy, tenant isolation, workload identity, Key Vault CSI and private endpoints.
 
-**Status:** M5 — the platform on Azure as Terraform, gated against floci-az (nothing applied yet); M1–M4: the admission policy, tenant isolation and three tenants on a laptop cluster. Decisions: [docs/decisions.md](docs/decisions.md)
+**Status:** M6 — the platform on AKS for one evening (applied by CI, deployed from the laptop, checked, destroyed); M5: the platform on Azure as Terraform, gated against floci-az; M1–M4: the admission policy, tenant isolation and three tenants on a laptop cluster. Decisions: [docs/decisions.md](docs/decisions.md)
 ([index](docs/decisions-index.md)).
 
 ## Admission policy (M1–M4)
@@ -23,7 +23,7 @@ admission policy, tenant isolation, workload identity, Key Vault CSI and private
 Rules judge Deployments, StatefulSets, DaemonSets, ReplicaSets, Jobs and CronJobs at apply time, not only pods.
 Every case in `policy/gatekeeper/rules/*/cases/` is checked by regopy (unit tests), gator (CI) and a live cluster
 (`scripts/live_cases.py`); `scripts/policy_must_fail.py` weakens the policy, the tenancy objects and the tenant
-releases 46 ways and requires each to be caught.
+releases 54 ways and requires each to be caught.
 
 ## Tenancy (M2)
 
@@ -75,6 +75,22 @@ The gate (`./scripts/iac.sh static` and `gate`, CI's `iac-static` and `iac-plan`
 49 policy tests, then the full plan (104 resources) through 46 Conftest rules and 63 mutations that must each be
 denied ([evidence](docs/evidence/m5-iac-gate.txt)).
 
+## AKS (M6)
+
+One evening with the platform alone (`tenant_services` off): CI applied the 40 resources from an approved plan and
+destroyed them the same night ([runs](docs/evidence/m6-deploy.txt)). The laptop deployed the platform onto the
+cluster with the same steps as on minikube (`./scripts/aks.sh platform`: `platform.sh` with `PLATFORM_TARGET=aks`),
+over the API server's one authorized address and Entra ID (D45).
+
+- Gatekeeper with two controllers and a disruption budget, the cluster's registry added to
+  `platform-allowed-images` (digest only), and AKS's run command namespace (`aks-command`) a platform namespace, so
+  CI's path to the API server keeps working under the policy ([platform](docs/evidence/m6-platform.txt)).
+- The same 52 cases as on minikube ([admission](docs/evidence/m6-admission.txt)) and the same 52 tenancy checks
+  under Azure RBAC and Cilium ([tenancy](docs/evidence/m6-tenancy.txt)).
+- The registry: an image by tag refused, by digest pulled by the node through the private endpoint.
+- Fail-closed with two controllers: one deleted, admission stays open; none, tenant writes fail while the cluster's
+  own namespaces and cluster-scoped objects don't ([fail-closed](docs/evidence/m6-fail-closed.txt)).
+
 ## Run it
 
 ```bash
@@ -85,6 +101,9 @@ uv sync && uv run pytest
 ./scripts/platform.sh tenant triage && ./scripts/platform.sh tenant voice && ./scripts/platform.sh tenant meetings
 uv run python scripts/live_cases.py && uv run python scripts/check_tenancy.py && uv run python scripts/check_voice.py
 docker compose up -d floci-az && ./scripts/trust-floci-cert.sh && ./scripts/iac.sh static && ./scripts/iac.sh gate
+./scripts/ci-deploy.sh apply && ./scripts/aks.sh settings && ./scripts/aks.sh credentials && ./scripts/aks.sh platform
+uv run python scripts/live_cases.py --context aks-aiplat-azure && uv run python scripts/check_fail_closed.py --context aks-aiplat-azure
+./scripts/ci-deploy.sh destroy && ./scripts/aks.sh forget
 ```
 
 ## Licence

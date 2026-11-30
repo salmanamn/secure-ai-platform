@@ -1,0 +1,9 @@
+# deploy.yml runs of the M6 evening (apply, destroy)
+run 46448103115 2026-11-30T15:15:01Z success
+  plan success 0 min
+  apply success 9 min
+run 46462981180 2026-11-30T16:32:01Z success
+  plan success 0 min
+  apply success 9 min
+  OK   rg-aiplat-azure deleted
+  OK   rg-aiplat-azure-nodes deleted

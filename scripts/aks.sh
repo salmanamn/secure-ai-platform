@@ -7,7 +7,7 @@
 #   ./scripts/aks.sh run-command       one `az aks command invoke` (CI's path to the API server): its exit code and
 #                                      the labels of aks-command, the namespace AKS starts its pod in
 #   ./scripts/aks.sh platform          platform.sh namespaces, gatekeeper, policy, tenants, keda with PLATFORM_TARGET=aks
-#   ./scripts/aks.sh registry          a probe image imported into ACR: by tag refused, by digest pulled by the node
+#   ./scripts/aks.sh registry          a probe image pushed into ACR: by tag refused, by digest pulled by the node
 #                                      through the private endpoint (ACR's public side answers your /32 only)
 #   ./scripts/aks.sh status            versions, Gatekeeper's replicas and budget, constraints and audit violations
 #   ./scripts/aks.sh evidence FILE     the OK/FAIL lines of this evening's steps, with a header, into FILE
@@ -102,9 +102,14 @@ registry() {
   server=$(setting registry)
   pe=$(setting pe_subnet_prefix)
   tag=${PROBE_IMAGE##*:}
-  az acr import --name "$name" --source "$PROBE_IMAGE" --image "$PROBE_REPO:$tag" --force --output none
+  # ACR's public side answers your /32 only, and `az acr import` runs from ACR's service, so the network rule
+  # refuses it (2026-11-30). The laptop copies the image, as it copies releases (D39). Docker Desktop must run.
+  docker pull -q --platform linux/amd64 "$PROBE_IMAGE" >/dev/null
+  docker tag "$PROBE_IMAGE" "$server/$PROBE_REPO:$tag"
+  az acr login --name "$name" --output none >/dev/null
+  docker push -q "$server/$PROBE_REPO:$tag" >/dev/null
   digest=$(az acr repository show --name "$name" --image "$PROBE_REPO:$tag" --query digest -o tsv)
-  log "OK   imported $PROBE_REPO:$tag into the registry (digest ${digest:0:19}…)"
+  log "OK   pushed $PROBE_REPO:$tag from the laptop into the registry (digest ${digest:0:19}…)"
 
   out=$(probe_pod registry-probe-tag "$server/$PROBE_REPO:$tag" | kubectl apply --dry-run=server -f - 2>&1) || true
   if grep -q '\[platform-allowed-images\].*pull it by digest' <<<"$out"; then

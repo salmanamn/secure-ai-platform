@@ -66,6 +66,14 @@ def line(ok: bool, what: str, expected: str, seen: str) -> str:
     return f"{'OK  ' if ok else 'FAIL'} {what}: expected {expected}, seen {seen}"
 
 
+def can_i_answer(output: str) -> str:
+    """`yes` or `no` from `kubectl auth can-i`. On AKS a `no` carries Azure RBAC's reason after it ("no - Azure does
+    not have opinion for this non AAD user. …", D46): the answer is the first word. Anything else is kept whole."""
+    first = output.strip().split("\n")[0]
+    word = first.split(" ", 1)[0]
+    return word if word in ("yes", "no") else (first or "error")
+
+
 def check_rbac(context: str | None) -> list[str]:
     subjects, rows = load_matrix()
     lines = []
@@ -75,7 +83,7 @@ def check_rbac(context: str | None) -> list[str]:
         args += [f"--as-group={g}" for g in subject["groups"]]
         if namespace:
             args += ["-n", namespace]
-        seen = kubectl(context, *args).stdout.strip() or "error"
+        seen = can_i_answer(kubectl(context, *args).stdout)
         want = "yes" if allowed else "no"
         where = namespace or "cluster"
         lines.append(line(seen == want, f"rbac {name} {verb} {resource} in {where}", want, seen))
