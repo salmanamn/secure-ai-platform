@@ -224,5 +224,5 @@
   - with none, a compliant tenant pod failed (`failed calling webhook`) while pods in `kube-system` and `keda` and a ClusterRole were admitted;
   - scaled back to two, admission returned: compliant admitted, non-compliant denied by its constraint.
 - The node's requests with the platform alone: `m6-node.txt`.
-- Cost: recorded the day after (Step 17).
+- Cost: 0.9792 USD for the evening (2026-11-30 to 2026-12-01, UTC, both resource groups, `m6-cost.txt`).
 - Not shown in M6 (M7's evening): workload identity, the tenants' data services behind their endpoints, Key Vault CSI, FQDN policies, the tenant releases, and Entra groups (D45).
