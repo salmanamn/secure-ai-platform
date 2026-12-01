@@ -1,0 +1,8 @@
+# KEDA on AKS: on top of values.yaml (scripts/platform.sh with PLATFORM_TARGET=aks, D47). The operator signs in to
+# Azure with its own workload identity, id-aiplat-azure-keda, federated to keda:keda-operator (D41): the chart labels
+# its pod for AKS's webhook and annotates its service account. The client id and the tenant id are the stack's,
+# set by scripts/aks.sh (--set podIdentity.azureWorkload.clientId / tenantId), never committed. The tenants'
+# scalers then authenticate with `podIdentity: azure-workload` (trigger-authentications-aks.yaml): no Secret at all.
+podIdentity:
+  azureWorkload:
+    enabled: true

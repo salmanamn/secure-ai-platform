@@ -1,0 +1,24 @@
+# How tenants' scalers authenticate on AKS (D47): KEDA's own workload identity, which holds Service Bus Data Owner on
+# `tickets` and Storage Queue Data Reader on `meeting-events` (D41). No Secret, in keda or anywhere. The laptop's
+# trigger-authentications.yaml stays the laptop's (emulator keys, D22).
+apiVersion: keda.sh/v1alpha1
+kind: ClusterTriggerAuthentication
+metadata:
+  name: triage-servicebus
+  labels:
+    platform.lab/managed: "true"
+    platform.lab/tenant: triage
+spec:
+  podIdentity:
+    provider: azure-workload
+---
+apiVersion: keda.sh/v1alpha1
+kind: ClusterTriggerAuthentication
+metadata:
+  name: meetings-queue-identity
+  labels:
+    platform.lab/managed: "true"
+    platform.lab/tenant: meetings
+spec:
+  podIdentity:
+    provider: azure-workload
