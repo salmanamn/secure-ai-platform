@@ -5,7 +5,7 @@
 tenant: triage
 chart:
   repo: https://github.com/salmanamn/ticket-triage-agent
-  ref: "b0bc35e24eb299aa8db76122e194aea1f8a2fc9f" # quoted: an all-digit id would read as a number
+  ref: "a1de7066274df670ab1665565d2f9b997230321f" # quoted: an all-digit id would read as a number
   path: deploy/chart/ticket-triage
 
 # Every image the release runs, by digest (D30). `source: ghcr`: the tag the tenant's publish job pushed for the

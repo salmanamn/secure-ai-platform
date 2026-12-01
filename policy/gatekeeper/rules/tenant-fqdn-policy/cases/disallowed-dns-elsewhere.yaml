@@ -1,0 +1,16 @@
+# Port 53 to another namespace's pods: not the cluster's DNS.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: case-cnp-dns-elsewhere
+  namespace: triage
+  annotations:
+    test.platform.lab/expect: "must be DNS to <kube-system> on 53 or named hosts on TCP 443"
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/name: ticket-triage }
+  egress:
+    - toEndpoints:
+        - matchLabels: { "k8s:io.kubernetes.pod.namespace": meetings }
+      toPorts:
+        - ports: [{ port: "53", protocol: ANY }]

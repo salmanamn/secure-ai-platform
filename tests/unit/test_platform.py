@@ -270,3 +270,17 @@ def test_a_section_that_stops_still_writes_its_failure(monkeypatch, tmp_path):
 def test_can_i_answer_reads_the_first_word(output, answer):
     """AKS adds Azure RBAC's reason to a `no` (M6 Step 11, D46); the answer is still `no`."""
     assert check_tenancy.can_i_answer(output) == answer
+
+
+@pytest.mark.parametrize("tenant", sorted(GENERATED))
+def test_one_workload_account_per_tenant_without_identity_or_token(tenant):
+    """D47: the platform makes the tenant's service account; its identity's client id is added on AKS only, at deploy
+    time (scripts/aks.sh), and no account mounts an API token. Tenant roles only read service accounts."""
+    (account,) = objects("ServiceAccount", GENERATED[tenant])
+    assert account["metadata"]["name"] == tenant and account["metadata"]["namespace"] == tenant
+    assert "annotations" not in account["metadata"]
+    assert account["automountServiceAccountToken"] is False
+    for role in objects("ClusterRole", CLUSTER):
+        for rule in role["rules"]:
+            if "serviceaccounts" in rule.get("resources", []):
+                assert set(rule["verbs"]) <= {"get", "list", "watch"}, role["metadata"]["name"]

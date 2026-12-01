@@ -45,6 +45,15 @@ spec:
       cpu: '2'
       memory: 4Gi
 ---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: triage
+  namespace: triage
+  labels:
+    platform.lab/managed: 'true'
+automountServiceAccountToken: false
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:

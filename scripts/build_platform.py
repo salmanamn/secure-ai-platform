@@ -101,11 +101,23 @@ def allow_dns(tenant: dict) -> dict:
     }
 
 
+def service_account(tenant: dict) -> dict:
+    """The tenant's workload account (D41, D47): its pods run as it; on AKS scripts/aks.sh annotates it with the
+    tenant identity's client id (random per stack, never committed). No API token: the pods' own setting (D9)."""
+    return {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "metadata": meta(tenant, tenant["name"]),
+        "automountServiceAccountToken": False,
+    }
+
+
 def tenant_objects(tenant: dict, limits: dict) -> list[dict]:
     return [
         namespace(tenant),
         quota(tenant),
         limit_range(tenant, limits),
+        service_account(tenant),
         *(role_binding(tenant, group, role) for group, role in ROLES.items()),
         default_deny(tenant),
         allow_dns(tenant),

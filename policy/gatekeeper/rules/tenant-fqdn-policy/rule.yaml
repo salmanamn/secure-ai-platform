@@ -1,0 +1,20 @@
+kind: K8sPlatformTenantFqdnPolicy
+title: Tenant FQDN policies reach only the tenant's listed hosts
+description: >-
+  A CiliumNetworkPolicy in a tenant namespace (AKS, D47) may only allow egress, from pods it selects by label, and
+  each egress rule must be one of two shapes: DNS to the cluster's DNS pods (toEndpoints in dnsNamespace, port 53),
+  or named hosts (toFQDNs) on TCP 443, where every name is listed for that tenant in fqdnHosts. A listed pattern
+  (*.example.com) admits that pattern written exactly, or a name it matches label by label. No addresses, entities,
+  ingress or deny rules: the tenant's NetworkPolicies, judged by platform-tenant-network-policy, keep everything
+  else.
+parameters:
+  fqdnHosts:
+    type: object
+    description: Per tenant namespace, the host names and patterns its pods may reach by name on 443.
+    additionalProperties:
+      type: array
+      items:
+        type: string
+  dnsNamespace:
+    type: string
+    description: The namespace of the cluster's DNS pods (kube-system).

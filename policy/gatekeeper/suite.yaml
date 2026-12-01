@@ -95,6 +95,72 @@ tests:
     assertions:
     - violations: 'yes'
       message: Deployment <case-token-true> must set
+- name: tenant-fqdn-policy
+  template: templates/k8splatformtenantfqdnpolicy.yaml
+  constraint: rules/tenant-fqdn-policy/constraint.yaml
+  cases:
+  - name: allowed-entra-by-name
+    object: rules/tenant-fqdn-policy/cases/allowed-entra-by-name.yaml
+    assertions:
+    - violations: 'no'
+  - name: allowed-models-by-pattern
+    object: rules/tenant-fqdn-policy/cases/allowed-models-by-pattern.yaml
+    assertions:
+    - violations: 'no'
+  - name: allowed-name-under-a-listed-pattern
+    object: rules/tenant-fqdn-policy/cases/allowed-name-under-a-listed-pattern.yaml
+    assertions:
+    - violations: 'no'
+  - name: disallowed-any-port
+    object: rules/tenant-fqdn-policy/cases/disallowed-any-port.yaml
+    assertions:
+    - violations: 'yes'
+      message: must be DNS to <kube-system> on 53 or named hosts on TCP 443
+  - name: disallowed-dns-elsewhere
+    object: rules/tenant-fqdn-policy/cases/disallowed-dns-elsewhere.yaml
+    assertions:
+    - violations: 'yes'
+      message: must be DNS to <kube-system> on 53 or named hosts on TCP 443
+  - name: disallowed-every-pod
+    object: rules/tenant-fqdn-policy/cases/disallowed-every-pod.yaml
+    assertions:
+    - violations: 'yes'
+      message: must select its pods by label
+  - name: disallowed-host-not-listed
+    object: rules/tenant-fqdn-policy/cases/disallowed-host-not-listed.yaml
+    assertions:
+    - violations: 'yes'
+      message: host .* is not listed for tenant <triage>
+  - name: disallowed-ingress
+    object: rules/tenant-fqdn-policy/cases/disallowed-ingress.yaml
+    assertions:
+    - violations: 'yes'
+      message: only endpointSelector and egress are allowed
+  - name: disallowed-name-two-labels-deep
+    object: rules/tenant-fqdn-policy/cases/disallowed-name-two-labels-deep.yaml
+    assertions:
+    - violations: 'yes'
+      message: host .* is not listed for tenant <meetings>
+  - name: disallowed-port-80
+    object: rules/tenant-fqdn-policy/cases/disallowed-port-80.yaml
+    assertions:
+    - violations: 'yes'
+      message: must be DNS to <kube-system> on 53 or named hosts on TCP 443
+  - name: disallowed-to-cidr
+    object: rules/tenant-fqdn-policy/cases/disallowed-to-cidr.yaml
+    assertions:
+    - violations: 'yes'
+      message: must be DNS to <kube-system> on 53 or named hosts on TCP 443
+  - name: disallowed-to-world
+    object: rules/tenant-fqdn-policy/cases/disallowed-to-world.yaml
+    assertions:
+    - violations: 'yes'
+      message: must be DNS to <kube-system> on 53 or named hosts on TCP 443
+  - name: disallowed-wider-pattern
+    object: rules/tenant-fqdn-policy/cases/disallowed-wider-pattern.yaml
+    assertions:
+    - violations: 'yes'
+      message: host .* is not listed for tenant <meetings>
 - name: tenant-namespace
   template: templates/k8splatformtenantnamespace.yaml
   constraint: rules/tenant-namespace/constraint.yaml
@@ -136,6 +202,10 @@ tests:
     - violations: 'no'
   - name: allowed-dns
     object: rules/tenant-network-policy/cases/allowed-dns.yaml
+    assertions:
+    - violations: 'no'
+  - name: allowed-endpoints-subnet
+    object: rules/tenant-network-policy/cases/allowed-endpoints-subnet.yaml
     assertions:
     - violations: 'no'
   - name: allowed-ingress-from-keda
@@ -184,6 +254,11 @@ tests:
     assertions:
     - violations: 'yes'
       message: an egress rule without to reaches every destination
+  - name: disallowed-endpoints-subnet-for-voice
+    object: rules/tenant-network-policy/cases/disallowed-endpoints-subnet-for-voice.yaml
+    assertions:
+    - violations: 'yes'
+      message: is not this tenant's pods, an allowed namespace .* or an allowed range
   - name: disallowed-ingress-from-addresses
     object: rules/tenant-network-policy/cases/disallowed-ingress-from-addresses.yaml
     assertions:

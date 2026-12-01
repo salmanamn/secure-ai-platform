@@ -64,3 +64,21 @@ def test_denied_for_the_wrong_reason_is_a_failure(monkeypatch, returncode, stder
     answer(monkeypatch, returncode, stderr)
     ok, what = live_cases.check(None, RULES["allowed-images"], case("allowed-images", "disallowed-latest"))
     assert not ok and expected in what
+
+
+def test_cilium_cases_are_skipped_only_where_cilium_is_not_served(monkeypatch):
+    """D47: minikube (Calico) has no CiliumNetworkPolicy; AKS (Cilium) runs every case."""
+    calls = []
+
+    def fake(context, *args):
+        calls.append(args)
+        served = "ciliumnetworkpolicies.cilium.io\n" if context == "aks" else ""
+        return subprocess.CompletedProcess(["kubectl", *args], 0, served, "")
+
+    monkeypatch.setattr(live_cases, "kubectl", fake)
+    assert live_cases.skipped_groups("minikube") == {"cilium.io"}
+    assert live_cases.skipped_groups("aks") == set()
+    assert ("api-resources", "--api-group", "cilium.io", "--no-headers", "-o", "name") in calls
+    fqdn = RULES["tenant-fqdn-policy"]
+    assert {live_cases.case_group(c) for c in fqdn.cases} == {"cilium.io"}
+    assert live_cases.case_group(case("no-sa-token", "allowed-false")) == ""

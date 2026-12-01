@@ -4,7 +4,7 @@ Generated from the headings of [decisions.md](decisions.md) by `scripts/decision
 hand. `tests/unit/test_decisions.py` fails when this file and the headings disagree, or when a number is
 missing or used twice.
 
-46 decisions (D1–D46): 10 updated by a later one, 2 with a status of
+47 decisions (D1–D47): 14 updated by a later one, 2 with a status of
 their own (open questions, workarounds); the rest accepted as written.
 
 | # | Decision | Status |
@@ -39,19 +39,20 @@ their own (open questions, workarounds); the rest accepted as written.
 | [D28](decisions.md#d28--the-tenant-check) | The tenant check | accepted |
 | [D29](decisions.md#d29--the-platform-registry-on-the-laptop-the-stand-in-for-acr-by-digest-only) | The platform registry on the laptop: the stand-in for ACR, by digest only | accepted; updated by D39 |
 | [D30](decisions.md#d30--releases-list-every-image-they-run-updates-d25) | Releases list every image they run | accepted; updates D25 |
-| [D31](decisions.md#d31--the-internet-for-download-jobs-by-tenant-on-listed-ports-private-ranges-excepted-updates-d18) | The internet for download Jobs, by tenant, on listed ports, private ranges excepted | accepted; updates D18 |
+| [D31](decisions.md#d31--the-internet-for-download-jobs-by-tenant-on-listed-ports-private-ranges-excepted-updates-d18) | The internet for download Jobs, by tenant, on listed ports, private ranges excepted | accepted; updates D18; updated by D47 |
 | [D32](decisions.md#d32--volumes-are-counted-and-capped-per-tenant-updates-d17) | Volumes are counted and capped per tenant | accepted; updates D17 |
 | [D33](decisions.md#d33--the-second-tenant-the-voice-assistant) | The second tenant: the voice assistant | accepted |
 | [D34](decisions.md#d34--the-third-tenant-the-meeting-summarizer) | The third tenant: the meeting summarizer | accepted |
 | [D35](decisions.md#d35--the-operators-secrets-come-from-the-releases-secrets-block-updates-d26) | The operator's Secrets come from the release's `secrets` block | accepted; updates D26 |
 | [D36](decisions.md#d36--m5s-choices-for-aks-the-laptops-helm-installs-136-a-public-api-server-for-the-operator-service-bus-premium-updates-d5-d22) | M5's choices for AKS: the laptop's Helm installs, 1.36, a public API server for the operator, Service Bus Premium | accepted; updates D5, D22; updated by D45 |
 | [D37](decisions.md#d37--the-spoke-one-vnet-peered-with-project-1s-hub-private-dns-for-every-endpoint) | The spoke: one VNet peered with Project 1's hub, private DNS for every endpoint | accepted |
-| [D38](decisions.md#d38--the-cluster-project-4s-aks-in-the-spoke) | The cluster: Project 4's AKS in the spoke | accepted; updated by D45 |
+| [D38](decisions.md#d38--the-cluster-project-4s-aks-in-the-spoke) | The cluster: Project 4's AKS in the spoke | accepted; updated by D45, D47 |
 | [D39](decisions.md#d39--the-registry-on-aks-acr-premium-behind-a-private-endpoint-updates-d29) | The registry on AKS: ACR Premium behind a private endpoint | accepted; updates D29 |
-| [D40](decisions.md#d40--the-tenants-data-services-private-endpoints-entra-id-only) | The tenants' data services: private endpoints, Entra ID only | accepted |
-| [D41](decisions.md#d41--identities-and-vaults-one-identity-per-tenant-one-vault-per-tenant-with-secrets) | Identities and vaults: one identity per tenant, one vault per tenant with secrets | accepted |
+| [D40](decisions.md#d40--the-tenants-data-services-private-endpoints-entra-id-only) | The tenants' data services: private endpoints, Entra ID only | accepted; updated by D47 |
+| [D41](decisions.md#d41--identities-and-vaults-one-identity-per-tenant-one-vault-per-tenant-with-secrets) | Identities and vaults: one identity per tenant, one vault per tenant with secrets | accepted; updated by D47 |
 | [D42](decisions.md#d42--infrastructure-as-code-one-composition-module-a-plan-gate-against-floci-az-ci-deploys) | Infrastructure as code: one composition module, a plan gate against floci-az, CI deploys | accepted |
 | [D43](decisions.md#d43--project-1s-bootstrap-this-repos-federated-credentials-and-six-more-assignable-roles) | Project 1's bootstrap: this repo's federated credentials and six more assignable roles | accepted |
 | [D44](decisions.md#d44--what-an-evening-costs-and-what-m5-doesnt-prove) | What an evening costs, and what M5 doesn't prove | accepted |
-| [D45](decisions.md#d45--m6s-choices-for-the-first-aks-evening-the-laptop-deploys-two-gatekeeper-controllers-no-entra-groups-yet-updates-d36-d38) | M6's choices for the first AKS evening: the laptop deploys, two Gatekeeper controllers, no Entra groups yet | accepted; updates D36, D38 |
+| [D45](decisions.md#d45--m6s-choices-for-the-first-aks-evening-the-laptop-deploys-two-gatekeeper-controllers-no-entra-groups-yet-updates-d36-d38) | M6's choices for the first AKS evening: the laptop deploys, two Gatekeeper controllers, no Entra groups yet | accepted; updates D36, D38; updated by D47 |
 | [D46](decisions.md#d46--the-first-aks-evening-the-platform-alone-as-on-the-laptop-m6) | The first AKS evening: the platform alone, as on the laptop (M6) | accepted |
+| [D47](decisions.md#d47--m7s-choices-for-the-tenants-evening-and-the-preflight-fqdn-policies-judged-the-endpoints-subnet-the-tenants-accounts-charts-with-an-azure-mode-updates-d31-d38-d40-d41-d45) | M7's choices for the tenants' evening, and the preflight: FQDN policies judged, the endpoints' subnet, the tenants' accounts, charts with an Azure mode | accepted; updates D31, D38, D40, D41, D45 |

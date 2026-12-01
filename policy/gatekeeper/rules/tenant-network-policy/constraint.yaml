@@ -24,8 +24,10 @@ spec:
     egressCIDRs:
       triage:
         - 192.168.58.96/28 # Project 3's emulators on minikube's docker network, .101-.104 (D23)
+        - 10.110.1.0/26 # AKS: the private endpoints' subnet snet-pe (D37, D47)
       meetings:
         - 192.168.58.112/28 # Project 5's emulators on minikube's docker network, .113-.114 (D34)
+        - 10.110.1.0/26 # AKS: the private endpoints' subnet snet-pe (D37, D47)
     internetEgress: # HTTPS for the model download Jobs (D31)
       voice: [443]
       meetings: [443]

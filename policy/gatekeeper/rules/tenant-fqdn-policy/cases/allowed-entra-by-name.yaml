@@ -1,0 +1,23 @@
+# Triage's Functions pods on AKS: DNS for Cilium's proxy, then Entra ID by name on 443 (ticket-triage-agent D32).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: case-cnp-entra
+  namespace: triage
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/name: ticket-triage }
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            {
+              "k8s:io.kubernetes.pod.namespace": kube-system,
+              "k8s:k8s-app": kube-dns,
+            }
+      toPorts:
+        - ports: [{ port: "53", protocol: ANY }]
+          rules:
+            dns: [{ matchPattern: "*" }]
+    - toFQDNs: [{ matchName: login.microsoftonline.com }]
+      toPorts:
+        - ports: [{ port: "443", protocol: TCP }]

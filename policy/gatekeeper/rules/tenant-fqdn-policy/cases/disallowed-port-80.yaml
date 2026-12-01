@@ -1,0 +1,15 @@
+# Listed hosts, but on port 80.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: case-cnp-port-80
+  namespace: triage
+  annotations:
+    test.platform.lab/expect: "must be DNS to <kube-system> on 53 or named hosts on TCP 443"
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/name: ticket-triage }
+  egress:
+    - toFQDNs: [{ matchName: login.microsoftonline.com }]
+      toPorts:
+        - ports: [{ port: "80", protocol: TCP }]

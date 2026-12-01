@@ -71,3 +71,21 @@ def test_ci_terraform_is_versions_env():
     pinned = re.search(r"^TERRAFORM_VERSION=(\S+)$", read("versions.env"), re.MULTILINE).group(1)
     assert f'TF_VERSION: "{pinned}"' in read(".github/workflows/ci.yml")
     assert f'TF_VERSION: "{pinned}"' in read(".github/workflows/deploy.yml")
+
+
+def test_tenants_reach_the_endpoints_subnet_terraform_makes():
+    """D47: triage and meetings reach their private endpoints in snet-pe by address; voice reaches Azure OpenAI by
+    name only. The range is cidrsubnet(address_space, 4, 4) in infra/modules/network."""
+    import ipaddress
+
+    network = (ROOT / "infra/modules/network/main.tf").read_text(encoding="utf-8")
+    assert "address_prefixes                  = [cidrsubnet(var.address_space, 4, 4)]" in network
+    variables = (ROOT / "infra/modules/platform/variables.tf").read_text(encoding="utf-8")
+    space = re.search(r'variable "address_space" \{[^}]*default = "([^"]+)"', variables).group(1)
+    subnet = str(list(ipaddress.ip_network(space).subnets(new_prefix=ipaddress.ip_network(space).prefixlen + 4))[4])
+    constraint = yaml.safe_load(
+        (ROOT / "policy/gatekeeper/rules/tenant-network-policy/constraint.yaml").read_text(encoding="utf-8")
+    )
+    cidrs = constraint["spec"]["parameters"]["egressCIDRs"]
+    assert subnet in cidrs["triage"] and subnet in cidrs["meetings"]
+    assert "voice" not in cidrs

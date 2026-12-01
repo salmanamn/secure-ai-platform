@@ -30,6 +30,10 @@ validatingWebhookCustomRules:
     apiVersions: [v1]
     operations: [CREATE, UPDATE]
     resources: [rolebindings]
+  - apiGroups: [cilium.io] # Cilium's FQDN policies on AKS (D47); on the laptop (Calico) the kind doesn't exist
+    apiVersions: [v2]
+    operations: [CREATE, UPDATE]
+    resources: [ciliumnetworkpolicies]
 
 controllerManager:
   # The webhook skips kube-system and keda entirely, so a Gatekeeper outage can never stop the cluster's own pods or
