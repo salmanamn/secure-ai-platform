@@ -50,6 +50,25 @@ def check(context: str | None, rule: build_policy.Rule, case: build_policy.Case)
     return True, f"denied by {own}"
 
 
+# Kinds only some clusters serve: Cilium's FQDN policies exist on AKS (Cilium), not on minikube (Calico). A case of
+# such a kind is skipped where its API group isn't served, and the summary says how many (D47).
+OPTIONAL_GROUPS = {"cilium.io"}
+
+
+def served(context: str | None, group: str) -> bool:
+    result = kubectl(context, "api-resources", "--api-group", group, "--no-headers", "-o", "name")
+    return result.returncode == 0 and bool(result.stdout.strip())
+
+
+def skipped_groups(context: str | None) -> set[str]:
+    return {group for group in OPTIONAL_GROUPS if not served(context, group)}
+
+
+def case_group(case: build_policy.Case) -> str:
+    api_version = case.obj.get("apiVersion", "")
+    return api_version.split("/")[0] if "/" in api_version else ""
+
+
 def describe(context: str | None) -> list[str]:
     version = json.loads(kubectl(context, "version", "-o", "json").stdout or "{}")
     image = kubectl(
@@ -82,13 +101,20 @@ def main() -> int:
     lines = describe(args.context)
     failures = 0
     total = 0
+    skip = skipped_groups(args.context)
+    skipped = 0
     for rule in build_policy.load_rules():
         for case in rule.cases:
+            if case_group(case) in skip:
+                skipped += 1
+                lines.append(f"SKIP {rule.directory.name}/{case.name}: {case_group(case)} not served by this cluster")
+                continue
             total += 1
             ok, what = check(args.context, rule, case)
             failures += not ok
             lines.append(f"{'OK  ' if ok else 'FAIL'} {rule.directory.name}/{case.name}: {what}")
-    lines.append(f"{total - failures}/{total} cases as expected" if not failures else f"FAIL {failures} of {total}")
+    summary = f"{total - failures}/{total} cases as expected" if not failures else f"FAIL {failures} of {total}"
+    lines.append(summary + (f", {skipped} skipped ({', '.join(sorted(skip))} not served)" if skipped else ""))
     print("\n".join(lines))
     if refusal := cluster_ready.refuse_evidence(kubectl, args.context):
         print(refusal)

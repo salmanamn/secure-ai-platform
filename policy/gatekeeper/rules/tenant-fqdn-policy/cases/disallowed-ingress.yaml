@@ -1,0 +1,13 @@
+# Ingress is the NetworkPolicies' (judged by platform-tenant-network-policy).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: case-cnp-ingress
+  namespace: voice
+  annotations:
+    test.platform.lab/expect: "only endpointSelector and egress are allowed"
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/component: gateway }
+  ingress:
+    - fromEntities: [world]

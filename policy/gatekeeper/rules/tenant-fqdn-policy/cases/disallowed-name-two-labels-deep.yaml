@@ -1,0 +1,15 @@
+# *.hf.co matches one label only: a.b.hf.co is not under it (and *.*.cdn.hf.co is cdn's only).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: case-cnp-deep
+  namespace: meetings
+  annotations:
+    test.platform.lab/expect: "host .* is not listed for tenant <meetings>"
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/component: models }
+  egress:
+    - toFQDNs: [{ matchName: evil.attacker.hf.co }]
+      toPorts:
+        - ports: [{ port: "443", protocol: TCP }]

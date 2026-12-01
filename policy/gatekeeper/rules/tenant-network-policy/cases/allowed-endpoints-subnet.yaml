@@ -1,0 +1,14 @@
+# On AKS a tenant's data services are its private endpoints in snet-pe (D37, D47): AMQP, AMQP over TLS and HTTPS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: case-np-endpoints
+  namespace: meetings
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 10.110.1.0/26
+      ports: [{ protocol: TCP, port: 443 }]

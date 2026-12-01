@@ -1,0 +1,16 @@
+# Voice has no data service of its own: it reaches Azure OpenAI by name (a CiliumNetworkPolicy), not the subnet.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: case-np-endpoints-voice
+  namespace: voice
+  annotations:
+    test.platform.lab/expect: "is not this tenant's pods, an allowed namespace .* or an allowed range"
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 10.110.1.0/26
+      ports: [{ protocol: TCP, port: 443 }]

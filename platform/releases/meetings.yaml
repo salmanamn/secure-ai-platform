@@ -5,7 +5,7 @@
 tenant: meetings
 chart:
   repo: https://github.com/salmanamn/meeting-summarizer
-  ref: "08a685a7337077d01574d47f68f77a1e1036cf5f" # quoted: an all-digit id would read as a number
+  ref: "1b71a93c3831bc7a889696234f0759682f955a19" # quoted: an all-digit id would read as a number
   path: deploy/chart/meeting-summarizer
 
 # The tenant's CI artifact for the pinned commit (a successful run of this workflow on main), kept 30 days for a

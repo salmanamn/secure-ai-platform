@@ -1,0 +1,28 @@
+date: 2026-12-01T22:36Z
+context: aiplat
+OK   keda ClusterTriggerAuthentication meetings-queue: expected present, seen present
+OK   keda operator get secrets in keda: expected yes, seen yes
+OK   keda operator get secrets in meetings: expected no, seen no
+OK   tenant models Job succeeded: expected 1 succeeded, seen meetings-models-0e4aa143 1
+OK   tenant meetings-http available: expected 1/1, seen 1/1
+OK   tenant meetings-lab-llm available: expected 1/1, seen 1/1
+OK   tenant ScaledObject meetings-worker ready: expected True, seen True
+OK   tenant worker at zero while the queue is empty: expected 0 replicas, seen 0 after 0 s
+OK   tenant runs 192.168.58.90:5000/meeting-summarizer: expected the pinned sha256:a5fd2851ba1d, seen running
+OK   tenant runs no image it didn't pin: expected none, seen none
+OK   network meetings-http -> Azurite blob 192.168.58.113:10000: expected open, seen open
+OK   network meetings-http -> Azurite queue 192.168.58.113:10001: expected open, seen open
+OK   network meetings-http -> Cosmos 192.168.58.114:8081: expected open, seen open
+OK   network meetings-http -> Cosmos explorer 192.168.58.114:1234 (port not listed): expected closed, seen closed
+OK   network meetings-http -> internet 1.1.1.1:443 (only the models Job may): expected closed, seen closed
+OK   network meetings-http -> platform registry 192.168.58.90:5000: expected closed, seen closed
+OK   network meetings-http -> triage's Service Bus 192.168.58.101:5672: expected closed, seen closed
+OK   network meetings-http -> voice gateway:8080: expected closed, seen closed
+OK   network meetings-http -> kube-api:443: expected closed, seen closed
+OK   e2e p7-m02-013717 uploaded, manifest last: expected exit 0, seen uploaded
+OK   e2e keda scaled the worker up from the queue: expected 0 -> 1, seen 0 -> 1 after 5 s
+OK   e2e p7-m02-013717 job: expected summarised, seen summarised after 11 s, attempts 1
+OK   e2e p7-m02-013717 summary on the record: expected a summary, seen {"decisions": 1, "action_items": 0, "open_questions": 0}
+OK   e2e p7-m02-013717 transcribed in the worker by Whisper: expected its log line, seen found
+OK   e2e keda scaled the worker back to zero: expected 0 replicas, seen 0 after 59 s
+25/25 checks as expected

@@ -1,0 +1,15 @@
+# Triage may reach Entra ID by name, not Hugging Face.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: case-cnp-unlisted
+  namespace: triage
+  annotations:
+    test.platform.lab/expect: "host .* is not listed for tenant <triage>"
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/name: ticket-triage }
+  egress:
+    - toFQDNs: [{ matchName: huggingface.co }]
+      toPorts:
+        - ports: [{ port: "443", protocol: TCP }]

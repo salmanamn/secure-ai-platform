@@ -1,0 +1,13 @@
+# Cilium's entity "world": the whole internet.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: case-cnp-world
+  namespace: meetings
+  annotations:
+    test.platform.lab/expect: "must be DNS to <kube-system> on 53 or named hosts on TCP 443"
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/component: models }
+  egress:
+    - toEntities: [world]

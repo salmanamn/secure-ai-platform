@@ -75,7 +75,7 @@ def test_generated_files_are_up_to_date():
 
 def test_every_rule_has_both_kinds_of_case_and_expectations():
     assert build_policy.problems(RULES) == []
-    assert len(RULES) == 6
+    assert len(RULES) == 7
 
 
 def test_every_constraint_denies():

@@ -1,0 +1,29 @@
+date: 2026-12-01T22:40Z
+context: aiplat
+OK   tenant models Job succeeded: expected 1 succeeded, seen models-16fd7714 1
+OK   tenant gateway available: expected 1/1, seen 1/1
+OK   tenant stt available: expected 1/1, seen 1/1
+OK   tenant tts available: expected 1/1, seen 1/1
+OK   tenant ollama available: expected 1/1, seen 1/1
+OK   tenant runs 192.168.58.90:5000/voice-gateway: expected the pinned sha256:87d8e6b9edff, seen running
+OK   tenant runs 192.168.58.90:5000/voice-models: expected the pinned sha256:d454e2412777, seen running
+OK   tenant runs 192.168.58.90:5000/voice-stt: expected the pinned sha256:13b3bcdab446, seen running
+OK   tenant runs 192.168.58.90:5000/voice-tts: expected the pinned sha256:332f014ff374, seen running
+OK   tenant runs no image it didn't pin: expected none, seen none
+OK   network gateway -> stt:8000: expected open, seen open
+OK   network gateway -> tts:8000: expected open, seen open
+OK   network gateway -> ollama:11434 (the chat stand-in): expected open, seen open
+OK   network gateway -> internet 1.1.1.1:443 (only the models Job may): expected closed, seen closed
+OK   network gateway -> platform registry 192.168.58.90:5000: expected closed, seen closed
+OK   network gateway -> triage-http.triage:8080: expected closed, seen closed
+OK   network gateway -> meetings' Azurite 192.168.58.113:10000: expected closed, seen closed
+OK   network gateway -> kube-api:443: expected closed, seen closed
+OK   network stt -> tts:8000: expected closed, seen closed
+OK   network stt -> internet 1.1.1.1:443: expected closed, seen closed
+OK   e2e tts spoke the question: expected 200 and a WAV, seen 200, 141868 bytes
+OK   e2e gateway /api/turn: expected 200, seen 200 after 2.3 s
+OK   e2e stt heard something: expected text, seen ما هي عاصمة من لكة البحرين
+OK   e2e the chat answered: expected text, seen عاصمة مملكة البحرين هي المنامة.
+OK   e2e tts answered with a WAV: expected RIFF/WAVE, seen 163372 bytes
+     timings: {"stt": 1.49, "chat": 0.13, "tts": 0.66, "total": 2.28}
+25/25 checks as expected

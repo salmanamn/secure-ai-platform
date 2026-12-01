@@ -1,0 +1,19 @@
+# Meetings' models Job: Hugging Face's hosts as listed, patterns written exactly (meeting-summarizer D58).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: case-cnp-models
+  namespace: meetings
+spec:
+  endpointSelector:
+    matchExpressions:
+      - { key: app.kubernetes.io/component, operator: In, values: [models] }
+  egress:
+    - toFQDNs:
+        [
+          { matchName: huggingface.co },
+          { matchPattern: "*.hf.co" },
+          { matchPattern: "*.*.cdn.hf.co" },
+        ]
+      toPorts:
+        - ports: [{ port: "443", protocol: TCP }]

@@ -1,0 +1,15 @@
+# A pattern wider than the listed ones: every name.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: case-cnp-wide
+  namespace: meetings
+  annotations:
+    test.platform.lab/expect: "host .* is not listed for tenant <meetings>"
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/component: models }
+  egress:
+    - toFQDNs: [{ matchPattern: "*" }]
+      toPorts:
+        - ports: [{ port: "443", protocol: TCP }]

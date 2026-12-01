@@ -4,7 +4,7 @@
 tenant: voice
 chart:
   repo: https://github.com/salmanamn/arabic-voice-assistant
-  ref: "0cb095210b7dcfbc8a73753e3f06b08732528601" # quoted: an all-digit id would read as a number
+  ref: "56138607edb5dbc9f8e4ba2a2437c14bb2fe92eb" # quoted: an all-digit id would read as a number
   path: deploy/charts/voice
 
 # The tenant's CI artifact for the pinned commit (a successful run of this workflow on main): the images it built

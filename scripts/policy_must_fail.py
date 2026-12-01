@@ -387,6 +387,32 @@ MUTATIONS = [
         '        ("compliant pod in triage", COMPLIANT.read_text(encoding="utf-8"), "admitted"),\n',
         engines=("pytest",),
     ),
+    # M7: Cilium FQDN policies on AKS (D47): only the tenant's hosts, a pattern one label deep, TCP 443 only, and the
+    # private endpoints' subnet for the tenants that have endpoints
+    Mutation(
+        "fqdn-any-host",
+        f"{RULES}/tenant-fqdn-policy/rule.rego",
+        "    not listed(entry)\n",
+        "    false\n",
+    ),
+    Mutation(
+        "fqdn-pattern-crosses-labels",
+        f"{RULES}/tenant-fqdn-policy/rule.rego",
+        'glob.match(pattern, ["."], entry.matchName)',
+        "glob.match(pattern, null, entry.matchName)",
+    ),
+    Mutation(
+        "fqdn-any-port",
+        f"{RULES}/tenant-fqdn-policy/rule.rego",
+        '            p.port == "443"\n',
+        "",
+    ),
+    Mutation(
+        "endpoints-subnet-for-voice",
+        f"{RULES}/tenant-network-policy/constraint.yaml",
+        "    internetEgress: # HTTPS for the model download Jobs (D31)\n",
+        "      voice:\n        - 10.110.1.0/26\n    internetEgress: # HTTPS for the model download Jobs (D31)\n",
+    ),
 ]
 
 

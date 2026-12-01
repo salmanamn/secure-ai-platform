@@ -1,0 +1,14 @@
+# An empty selector would open the hosts to every pod of the tenant.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: case-cnp-every-pod
+  namespace: triage
+  annotations:
+    test.platform.lab/expect: "must select its pods by label"
+spec:
+  endpointSelector: {}
+  egress:
+    - toFQDNs: [{ matchName: login.microsoftonline.com }]
+      toPorts:
+        - ports: [{ port: "443", protocol: TCP }]
