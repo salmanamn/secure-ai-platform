@@ -1,0 +1,27 @@
+# The voice tenant on AKS (D47): platform/releases/voice.yaml with these values on top (see aks/triage.yaml). The
+# gateway talks to Azure OpenAI with the tenant's workload identity as the platform's account `voice`
+# (arabic-voice-assistant D62); the images come from ACR by the same digests as on the laptop. Whisper tiny and
+# the fixed quota stay as on the laptop: the chat is the real model, the speech the laptop's (D47).
+tenant: voice
+
+images:
+  voice-gateway: { repository: aks-stack-registry/voice-gateway }
+  voice-models: { repository: aks-stack-registry/voice-models }
+  voice-stt: { repository: aks-stack-registry/voice-stt }
+  voice-tts: { repository: aks-stack-registry/voice-tts }
+
+values:
+  images:
+    registry: aks-stack-registry
+  azureOpenAI:
+    enabled: true
+    endpoint: https://aks-stack-openai-host/openai/v1/
+    deployment: gpt-5.4-mini
+    reasoningEffort: low
+    maxTokens: 2000
+    clientId: aks-stack-client-id-voice
+    serviceAccount:
+      create: false
+      name: voice
+  network:
+    egress: fqdn

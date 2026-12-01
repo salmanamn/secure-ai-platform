@@ -115,17 +115,27 @@ case "${1:-}" in
     done
     ;;
   keda)
+    values=(-f platform/keda/values.yaml)
+    auths=platform/keda/trigger-authentications.yaml
+    if [[ $TARGET == aks ]]; then # KEDA's workload identity (D47): the stack's ids from scripts/aks.sh
+      [[ -n ${PLATFORM_KEDA_CLIENT_ID:-} && -n ${PLATFORM_TENANT_ID:-} ]] ||
+        { echo "FAIL PLATFORM_TARGET=aks needs PLATFORM_KEDA_CLIENT_ID and PLATFORM_TENANT_ID (scripts/aks.sh)"; exit 2; }
+      values+=(-f platform/keda/values-aks.yaml --set "podIdentity.azureWorkload.clientId=$PLATFORM_KEDA_CLIENT_ID")
+      values+=(--set "podIdentity.azureWorkload.tenantId=$PLATFORM_TENANT_ID")
+      auths=platform/keda/trigger-authentications-aks.yaml
+    fi
     helm repo add kedacore https://kedacore.github.io/charts --force-update >/dev/null
     helm upgrade --install keda kedacore/keda --version "$KEDA_VERSION" --namespace keda \
-      -f platform/keda/values.yaml --wait --timeout 10m >/dev/null
+      "${values[@]}" --wait --timeout 10m >/dev/null
     for d in keda-operator keda-operator-metrics-apiserver keda-admission-webhooks; do
       kubectl -n keda rollout status "deploy/$d" --timeout=180s >/dev/null
     done
-    kubectl apply -f platform/keda/trigger-authentications.yaml >/dev/null
+    kubectl apply -f "$auths" >/dev/null
     echo "OK   keda $KEDA_VERSION: $(kubectl get clustertriggerauthentications -o name | wc -l) cluster trigger authentication(s)"
     ;;
   tenant)
     name=${2:?usage: $0 tenant NAME}
+    [[ $TARGET == laptop ]] || { echo "FAIL tenant is the laptop's path; on AKS: scripts/aks.sh tenant $name"; exit 2; }
     uv run python scripts/tenant_secrets.py "$name"
     # -n: a chart that names no namespace gets the tenant's; one that names another is refused by kubectl
     kubectl apply -n "$name" -f "platform/rendered/$name.yaml"

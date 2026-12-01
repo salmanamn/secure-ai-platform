@@ -1,0 +1,82 @@
+# The triage tenant on AKS (D47): platform/releases/triage.yaml with these values on top. scripts/render_tenants.py
+# merges them (maps deep, lists replaced; the keys in `replace` are replaced whole) and writes
+# platform/rendered/aks/triage.yaml; scripts/aks.sh fills the aks-stack-* names from the stack (scripts/aks_stack.py)
+# and applies it. The laptop's secrets and lab addresses don't apply here: every connection is the tenant's workload
+# identity, and the host keys come from its vault (ticket-triage-agent D32).
+tenant: triage
+replace: [functions, settings, secretSettings, network]
+
+# Images only AKS runs: Mailpit for the notify emails (no laptop runs it here), copied into ACR by digest.
+add_images:
+  mailpit:
+    repository: aks-stack-registry/mailpit
+    digest: sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce # docker.io/axllent/mailpit:v1.33.1's index, read with crane digest (Part 3b)
+    source: docker.io/axllent/mailpit:v1.33.1
+    set: { lab.mailpit.image: ref }
+
+values:
+  functions: # no queue_depth_report: KEDA reads the queue itself (D47)
+    http: [submit_ticket, health, notify_ticket]
+    worker: [triage_ticket]
+  settings: # Project 3's Azure settings (its D19, D21), without __credential: DefaultAzureCredential is the identity
+    ServiceBusConnection__fullyQualifiedNamespace: aks-stack-servicebus
+    AzureWebJobsStorage__accountName: aks-stack-storage-triage
+    TICKETS_QUEUE: tickets
+    TRIAGE_MAX_ATTEMPTS: "5"
+    COSMOS_ENDPOINT: aks-stack-cosmos-triage
+    COSMOS_DATABASE: triage
+    COSMOS_KB_CONTAINER: knowledge
+    COSMOS_TRIAGE_CONTAINER: triage
+    OPENAI_BASE_URL: https://aks-stack-openai-host/openai/v1/
+    OPENAI_AUTH: entra
+    CHAT_MODEL: gpt-5.4-mini
+    CHAT_REASONING_EFFORT: low
+    TRIAGE_MAX_OUTPUT_TOKENS: "4000"
+    OPENAI_TIMEOUT_SECONDS: "60"
+    EMBEDDING_MODEL: text-embedding-3-small
+    EMBEDDING_DIMENSIONS: "768"
+    EMBEDDING_REQUEST_DIMENSIONS: "true"
+    TRIAGE_KB_K: "3"
+    TRIAGE_TICKET_K: "3"
+    EVENTGRID_TOPIC_ENDPOINT: http://triage-lab-eventgrid.triage.svc.cluster.local:6100/api/events
+    EVENT_SOURCE: /pearlpay/ticket-triage
+    EMAIL_TRANSPORT: smtp
+    SMTP_HOST: triage-lab-mailpit.triage.svc.cluster.local
+    SMTP_PORT: "1025"
+    EMAIL_SENDER: triage-bot@pearlpay.example
+    ESCALATION_MAILBOX: escalations@pearlpay.example
+    REVIEW_MAILBOX: human-review@pearlpay.example
+    AzureFunctionsJobHost__extensions__serviceBus__maxConcurrentCalls: "1"
+  secretSettings:
+    secretName: triage-settings
+    keys: [EVENTGRID_TOPIC_KEY] # the stub's own key; nothing else is a secret on AKS
+  azure:
+    enabled: true
+    serviceAccount: triage
+    tenantId: aks-stack-tenant-id
+    clientId: aks-stack-client-id-triage
+    keyVault:
+      name: aks-stack-vault-triage
+      keyFiles: # what scripts/aks.sh keys writes (tenant_secrets.key_files with the functions above)
+        - host.master
+        - host.function.default
+        - host.systemKey.eventgrid_extension
+        - functions.submit_ticket.default
+        - functions.health.default
+        - functions.notify_ticket.default
+        - functions.triage_ticket.default
+  keda:
+    serviceBus:
+      namespace: aks-stack-servicebus-name
+      queueName: tickets
+      clusterTriggerAuthentication: triage-servicebus
+  network: # the private endpoints only (Service Bus AMQP 5671/5672 and 443, the rest 443); Entra ID by name
+    egress:
+      - cidr: 10.110.1.0/26
+        ports: [443, 5671, 5672]
+    ingressFromNamespaces: []
+  lab:
+    enabled: true
+    tools: [eventgrid]
+    mailpit:
+      enabled: true

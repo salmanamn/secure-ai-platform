@@ -57,4 +57,6 @@ OK   fqdn-any-host: caught by pytest, gator
 OK   fqdn-pattern-crosses-labels: caught by pytest, gator
 OK   fqdn-any-port: caught by pytest, gator
 OK   endpoints-subnet-for-voice: caught by pytest, gator
-58/58 mutations caught
+OK   aks-unknown-placeholder-filled: caught by pytest
+OK   aks-key-on-the-command-line: caught by pytest
+60/60 mutations caught

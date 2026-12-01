@@ -1,0 +1,61 @@
+# The meetings tenant on AKS (D47): platform/releases/meetings.yaml with these values on top (see aks/triage.yaml for
+# how they merge and are filled). Every connection is the tenant's workload identity; the host keys come from its
+# vault; the image comes from ACR by the same digest as on the laptop (meeting-summarizer D58).
+tenant: meetings
+replace: [settings, secretSettings, network]
+
+images:
+  meeting-summarizer:
+    repository: aks-stack-registry/meeting-summarizer
+
+values:
+  settings: # Project 5's Azure settings (its D46, D52), Whisper tiny in the worker as on the laptop (no Speech here)
+    MEETING_TRIGGER: queue
+    AzureWebJobsStorage__accountName: aks-stack-storage-meetings
+    RecordingsStorage__blobServiceUri: https://aks-stack-storage-meetings.blob.core.windows.net/
+    RecordingsStorage__queueServiceUri: https://aks-stack-storage-meetings.queue.core.windows.net/
+    INCOMING_CONTAINER: incoming
+    TRANSCRIPTS_CONTAINER: transcripts
+    STT_ENGINE: whisper
+    STT_MODEL: stt-tiny
+    STT_LANGUAGE: en
+    STT_THREADS: "2"
+    OPENAI_BASE_URL: https://aks-stack-openai-host/openai/v1/
+    OPENAI_AUTH: entra
+    CHAT_MODEL: gpt-5.4-mini
+    CHAT_REASONING_EFFORT: low
+    OPENAI_TIMEOUT_SECONDS: "60"
+    COSMOS_ENDPOINT: aks-stack-cosmos-meetings
+    COSMOS_DATABASE: meetings
+    COSMOS_JOBS_CONTAINER: jobs
+    JOB_MAX_ATTEMPTS: "5"
+    MODEL_RETRY_BASE_SECONDS: "5"
+    MODEL_RETRY_MAX_SECONDS: "20"
+  secretSettings:
+    secretName: meetings-settings
+    keys: []
+  azure:
+    enabled: true
+    serviceAccount: meetings
+    tenantId: aks-stack-tenant-id
+    clientId: aks-stack-client-id-meetings
+    keyVault:
+      name: aks-stack-vault-meetings
+      keyFiles:
+        - host.master
+        - host.function.default
+        - functions.meeting_status.default
+        - functions.health.default
+        - functions.meeting_queue_job.default
+  keda:
+    queue:
+      name: meeting-events
+      accountName: aks-stack-storage-meetings
+      clusterTriggerAuthentication: meetings-queue-identity
+  network:
+    egress:
+      - cidr: 10.110.1.0/26
+        ports: [443]
+    modelEgress: fqdn
+  lab:
+    enabled: false

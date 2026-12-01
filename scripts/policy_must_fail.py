@@ -413,6 +413,21 @@ MUTATIONS = [
         "    internetEgress: # HTTPS for the model download Jobs (D31)\n",
         "      voice:\n        - 10.110.1.0/26\n    internetEgress: # HTTPS for the model download Jobs (D31)\n",
     ),
+    # M7 (2): the AKS path (D47): no unknown placeholder slips through, no secret value on a command line
+    Mutation(
+        "aks-unknown-placeholder-filled",
+        "scripts/aks_stack.py",
+        "    if bad := unknown(text):\n",
+        "    if bad := []:\n",
+        engines=("pytest",),
+    ),
+    Mutation(
+        "aks-key-on-the-command-line",
+        "scripts/aks.sh",
+        '--file "$file" --encoding utf-8',
+        '--value "$(cat "$file")"',
+        engines=("pytest",),
+    ),
 ]
 
 
