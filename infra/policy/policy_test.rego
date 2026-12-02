@@ -1,6 +1,6 @@
 # Run: conftest verify --policy infra/policy/
 # A minimal plan with one compliant resource of each kind passes; each test breaks one property. The same rules
-# run on the real plan in CI (iac-plan), where scripts/iac_must_fail.py breaks them again, 63 ways.
+# run on the real plan in CI (iac-plan), where scripts/iac_must_fail.py breaks them again, 65 ways.
 package main
 
 import rego.v1
@@ -126,7 +126,14 @@ test_no_secret_rotation_fails if count(deny) == 1 with input as patched(0, "key_
 
 test_api_from_anywhere_fails if count(deny) == 1 with input as patched(0, "api_server_access_profile/0/authorized_ip_ranges", ["0.0.0.0/0"])
 
-test_api_wide_range_fails if count(deny) == 1 with input as patched(0, "api_server_access_profile/0/authorized_ip_ranges", ["203.0.113.0/24"])
+test_api_wide_range_fails if count(deny) == 1 with input as patched(0, "api_server_access_profile/0/authorized_ip_ranges", ["203.0.0.0/16"])
+
+# D48: an ISP's blocks (up to four, each a /17 or narrower) are the operator's ranges
+test_api_isp_blocks_pass if count(deny) == 0 with input as patched(0, "api_server_access_profile/0/authorized_ip_ranges", ["203.0.0.0/17", "198.51.100.0/23", "198.51.96.0/22"])
+
+test_api_five_ranges_fail if count(deny) == 1 with input as patched(0, "api_server_access_profile/0/authorized_ip_ranges", ["203.0.113.1/32", "203.0.113.2/32", "203.0.113.3/32", "203.0.113.4/32", "203.0.113.5/32"])
+
+test_api_ipv6_fails if count(deny) == 1 with input as patched(0, "api_server_access_profile/0/authorized_ip_ranges", ["2001:db8::/48"])
 
 test_localdns_version_fails if count(deny) == 1 with input as patched(0, "kubernetes_version", "1.37")
 
@@ -158,6 +165,8 @@ test_public_ip_fails if count(deny) == 1 with input as with_extra(rc("module.pla
 # --- private only, Entra ID only ---
 test_registry_open_fails if count(deny) == 1 with input as patched(6, "network_rule_set/0/default_action", "Allow")
 
+test_registry_wide_range_fails if count(deny) == 1 with input as patched(6, "network_rule_set/0/ip_rule", [{"action": "Allow", "ip_range": "203.0.0.0/16"}])
+
 test_registry_admin_fails if count(deny) == 1 with input as patched(6, "admin_enabled", true)
 
 test_registry_basic_fails if count(deny) == 1 with input as patched(6, "sku", "Basic")
@@ -165,6 +174,8 @@ test_registry_basic_fails if count(deny) == 1 with input as patched(6, "sku", "B
 test_registry_without_endpoint_fails if count(deny) == 1 with input as without(7)
 
 test_vault_bypass_fails if count(deny) == 1 with input as patched(9, "network_acls/0/bypass", "AzureServices")
+
+test_vault_wide_range_fails if count(deny) == 1 with input as patched(9, "network_acls/0/ip_rules", ["203.0.0.0/16"])
 
 test_vault_access_policies_fail if count(deny) == 1 with input as patched(9, "rbac_authorization_enabled", false)
 

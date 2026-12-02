@@ -53,7 +53,7 @@ secrets_provider_rotates(after) if after.key_vault_secrets_provider[0].secret_ro
 deny contains msg if {
 	some rc in clusters
 	not operator_ranges_ok(object.get(rc.change.after.api_server_access_profile[0], "authorized_ip_ranges", []))
-	msg := sprintf("%s: the API server must answer the operator's /32 addresses only (D36)", [rc.address])
+	msg := sprintf("%s: the API server must answer the operator's ranges only (D36, D48)", [rc.address])
 }
 
 deny contains msg if {

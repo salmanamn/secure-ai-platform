@@ -2,5 +2,5 @@
 subscription_id    = "<your subscription id>"
 operator_object_id = "<az ad signed-in-user show --query id -o tsv>"
 deployer_object_id = "<az identity show -g rg-slz-bootstrap -n id-slz-apply --query principalId -o tsv>"
-operator_ip_ranges = ["<curl -s https://api.ipify.org>/32"]
+operator_ip_ranges = ["<your ISP's block, e.g. 198.51.100.0/23: one to four, each /17 or narrower>"]
 tenant_services    = false
