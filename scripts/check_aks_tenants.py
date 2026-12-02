@@ -50,8 +50,29 @@ def exec_in(context: str | None, namespace: str, target: str, *command: str) -> 
 
 
 def token_file(context: str | None, namespace: str, target: str, container: str = "functions") -> str:
-    out = t.kubectl(context, "-n", namespace, "exec", target, "-c", container, "--", "printenv", TOKEN_ENV)
-    return out.stdout.strip()
+    """AZURE_FEDERATED_TOKEN_FILE as AKS's workload identity webhook wrote it into a running pod of the deployment,
+    when that pod also has the projected token for Entra ID (audience api://AzureADTokenExchange); "" otherwise.
+    Read from the pod's spec, not with `kubectl exec printenv`: KEDA's operator image is distroless (no printenv)."""
+    name = target.removeprefix("deploy/")
+    labels = t.kubectl(context, "-n", namespace, "get", "deploy", name, "-o", "jsonpath={.spec.selector.matchLabels}")
+    try:
+        selector = ",".join(f"{k}={v}" for k, v in json.loads(labels.stdout or "{}").items())
+        if not selector:
+            return ""
+        running = ("--field-selector=status.phase=Running", "-o", "json")
+        out = t.kubectl(context, "-n", namespace, "get", "pods", "-l", selector, *running)
+        pods = json.loads(out.stdout or "{}").get("items", [])
+    except ValueError:
+        return ""
+    for pod in pods:
+        volumes = pod["spec"].get("volumes", [])
+        sources = [s for v in volumes for s in (v.get("projected") or {}).get("sources", [])]
+        audiences = {s["serviceAccountToken"].get("audience") for s in sources if "serviceAccountToken" in s}
+        for spec in pod["spec"]["containers"]:
+            env = {e["name"]: e.get("value", "") for e in spec.get("env", [])}
+            if spec["name"] == container and env.get(TOKEN_ENV) and "api://AzureADTokenExchange" in audiences:
+                return env[TOKEN_ENV]
+    return ""
 
 
 def read_only(context: str | None, namespace: str, name: str) -> str:

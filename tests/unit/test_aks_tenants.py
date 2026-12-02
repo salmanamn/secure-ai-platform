@@ -320,10 +320,52 @@ def test_error_code_reads_storage_s_header(monkeypatch):
     assert check_aks_tenants.error_code("https://example/") == "AuthorizationFailure"
 
 
-def test_key_files_are_counted_from_the_pod(monkeypatch):
+def identity_pod(container: str, audience: str = "api://AzureADTokenExchange", env: bool = True) -> dict:
+    """A pod as AKS's workload identity webhook leaves it: the token file's variable and its projected volume."""
+    variables = [{"name": "AZURE_FEDERATED_TOKEN_FILE", "value": "/var/run/secrets/azure/tokens/azure-identity-token"}]
+    token = {"serviceAccountToken": {"audience": audience, "expirationSeconds": 3600, "path": "azure-identity-token"}}
+    return {
+        "spec": {
+            "containers": [{"name": container, "env": variables if env else []}],
+            "volumes": [{"name": "azure-identity-token", "projected": {"sources": [token]}}],
+        }
+    }
+
+
+def pod_spec_kubectl(pod: dict, calls: list):
     def fake(context, *args, stdin=None):
-        out = "host.master\nhost.function.default\nfunctions.health.default\n..data\n" if "ls" in args else "/t"
+        calls.append(args)
+        if "ls" in args:
+            out = "host.master\nhost.function.default\nfunctions.health.default\n..data\n"
+        elif "deploy" in args and "jsonpath={.spec.selector.matchLabels}" in args:
+            out = '{"app.kubernetes.io/name":"x"}'
+        elif "pods" in args:
+            out = json.dumps({"items": [pod]})
+        else:
+            out = ""
         return subprocess.CompletedProcess(args, 0, out, "")
+
+    return fake
+
+
+def test_the_token_file_is_read_from_the_pod_spec_never_by_exec(monkeypatch):
+    """KEDA's operator image is distroless: no printenv to exec. The webhook's variable and the projected token for
+    Entra ID are both in the running pod's spec."""
+    calls = []
+    monkeypatch.setattr(check_aks_tenants.t, "kubectl", pod_spec_kubectl(identity_pod("keda-operator"), calls))
+    seen = check_aks_tenants.token_file(None, "keda", "deploy/keda-operator", "keda-operator")
+    assert seen == "/var/run/secrets/azure/tokens/azure-identity-token"
+    assert not [c for c in calls if "exec" in c]
+    assert ("-n", "keda", "get", "pods", "-l", "app.kubernetes.io/name=x") == calls[1][:6]
+    for pod in (identity_pod("keda-operator", audience=""), identity_pod("keda-operator", env=False)):
+        monkeypatch.setattr(check_aks_tenants.t, "kubectl", pod_spec_kubectl(pod, []))
+        assert check_aks_tenants.token_file(None, "keda", "deploy/keda-operator", "keda-operator") == ""
+    monkeypatch.setattr(check_aks_tenants.t, "kubectl", pod_spec_kubectl(identity_pod("other"), []))
+    assert check_aks_tenants.token_file(None, "keda", "deploy/keda-operator", "keda-operator") == ""
+
+
+def test_key_files_are_counted_from_the_pod(monkeypatch):
+    fake = pod_spec_kubectl(identity_pod("functions"), [])
 
     monkeypatch.setattr(check_aks_tenants.t, "kubectl", fake)
     monkeypatch.setitem(check_aks_tenants.EXPECTED_KEY_FILES, "meetings", 3)
