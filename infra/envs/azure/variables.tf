@@ -14,7 +14,7 @@ variable "deployer_object_id" {
 
 variable "operator_ip_ranges" {
   type        = list(string)
-  description = "Your public address as a /32 (curl -s https://api.ipify.org). Changes with your connection: update before an evening."
+  description = "Your ISP's address blocks (one to four, each /17 or narrower, D48), e.g. [\"198.51.100.0/23\"]. Your current address (curl -s https://api.ipify.org) must be inside one."
 }
 
 variable "tenant_services" {

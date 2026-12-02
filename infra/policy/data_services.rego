@@ -33,7 +33,7 @@ storage_closed(after) if {
 deny contains msg if {
 	some rc in resources("azurerm_container_registry")
 	not registry_operator_only(rc.change.after)
-	msg := sprintf("%s: public endpoint default Deny, the operator's /32s only (D39)", [rc.address])
+	msg := sprintf("%s: public endpoint default Deny, the operator's ranges only (D39, D48)", [rc.address])
 }
 
 registry_operator_only(after) if after.public_network_access_enabled == false
@@ -47,7 +47,7 @@ registry_operator_only(after) if {
 deny contains msg if {
 	some rc in resources("azurerm_key_vault")
 	not vault_operator_only(rc.change.after)
-	msg := sprintf("%s: public endpoint default Deny, no bypass, the operator's /32s only (D41)", [rc.address])
+	msg := sprintf("%s: public endpoint default Deny, no bypass, the operator's ranges only (D41, D48)", [rc.address])
 }
 
 vault_operator_only(after) if after.public_network_access_enabled == false

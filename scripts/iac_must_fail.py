@@ -217,8 +217,15 @@ MUTATIONS = [
     Mutation(
         "registry-wide-range",
         "azurerm_container_registry",
-        setter("network_rule_set.0.ip_rule", [{"action": "Allow", "ip_range": "203.0.113.0/24"}]),
+        setter("network_rule_set.0.ip_rule", [{"action": "Allow", "ip_range": "203.0.0.0/16"}]),
     ),
+    # D48: the operator's ranges are an ISP's blocks at most (/17); a /16 is refused everywhere they are used
+    Mutation(
+        "cluster-wide-range",
+        "azurerm_kubernetes_cluster",
+        setter("api_server_access_profile.0.authorized_ip_ranges", ["203.0.0.0/16"]),
+    ),
+    Mutation("vault-wide-range", "azurerm_key_vault", setter("network_acls.0.ip_rules", ["203.0.0.0/16"])),
     Mutation("vault-trusted-services", "azurerm_key_vault", setter("network_acls.0.bypass", "AzureServices")),
     Mutation("vault-from-anywhere", "azurerm_key_vault", setter("network_acls.0.ip_rules", ["0.0.0.0/0"])),
     Mutation("servicebus-sas", "azurerm_servicebus_namespace", setter("local_auth_enabled", True)),

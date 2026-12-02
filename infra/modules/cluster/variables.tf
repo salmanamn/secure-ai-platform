@@ -42,11 +42,11 @@ variable "node_subnet_id" {
 
 variable "api_authorized_ip_ranges" {
   type        = list(string)
-  description = "The operator's public addresses, each a /32 (D36)."
+  description = "The operator's public address ranges: one to four IPv4 prefixes, each a /17 or narrower (D36, D48)."
 
   validation {
-    condition     = length(var.api_authorized_ip_ranges) > 0 && alltrue([for r in var.api_authorized_ip_ranges : can(cidrhost(r, 0)) && endswith(r, "/32")])
-    error_message = "At least one, each a /32."
+    condition     = length(var.api_authorized_ip_ranges) > 0 && length(var.api_authorized_ip_ranges) <= 4 && alltrue([for r in var.api_authorized_ip_ranges : can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+/(1[7-9]|2[0-9]|3[0-2])$", r)) && try(cidrsubnet(r, 0, 0) == r, false) && !startswith(r, "0.")])
+    error_message = "One to four IPv4 ranges, each written as its network address, a /17 or narrower, never 0.0.0.0/x."
   }
 }
 

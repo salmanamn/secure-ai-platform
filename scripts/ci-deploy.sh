@@ -18,13 +18,15 @@ REPO=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 since=$(date -u -d "-60 sec" +%Y-%m-%dT%H:%M:%SZ) # tolerate a little clock skew vs GitHub
 gh workflow run deploy.yml --ref main -f action="$ACTION" -f tenant_services="$TENANTS"
 RUN_ID=""
-for _ in $(seq 1 20); do
+# Up to 5 minutes, and the event matched here: on 2026-12-02 `gh run list --event workflow_dispatch` returned none of
+# the fresh runs the plain list showed (D48)
+for _ in $(seq 1 100); do
   sleep 3
-  RUN_ID=$(gh run list --workflow deploy.yml --event workflow_dispatch --limit 5 --json databaseId,createdAt \
-    --jq "[.[] | select(.createdAt >= \"$since\")][0].databaseId // empty")
+  RUN_ID=$(gh run list --workflow deploy.yml --limit 10 --json databaseId,createdAt,event \
+    --jq "[.[] | select(.event == \"workflow_dispatch\" and .createdAt >= \"$since\")][0].databaseId // empty")
   [[ -n $RUN_ID ]] && break
 done
-[[ -n $RUN_ID ]] || { echo "the dispatched run didn't show up"; exit 1; }
+[[ -n $RUN_ID ]] || { echo "FAIL the dispatched run didn't show up in 5 min: gh run list --workflow deploy.yml --limit 3 (cancel it before dispatching again)"; exit 1; }
 URL="https://github.com/$REPO/actions/runs/$RUN_ID"
 echo "run: $URL ($ACTION$([[ $TENANTS == true ]] && echo ', with the tenants'"'"' services'))"
 

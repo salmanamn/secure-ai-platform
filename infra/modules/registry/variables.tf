@@ -13,7 +13,7 @@ variable "resource_group_name" {
 
 variable "operator_ip_ranges" {
   type        = list(string)
-  description = "The operator's public addresses (/32): the only ones the public endpoint answers (D39)."
+  description = "The operator's public address ranges: the only ones the public endpoint answers (D39, D48)."
 }
 
 variable "pe_subnet_id" {

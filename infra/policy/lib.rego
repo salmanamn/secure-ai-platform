@@ -31,11 +31,21 @@ role_guid(rc) := guid if {
 	guid := parts[count(parts) - 1]
 }
 
-# The operator's addresses: /32s, none of them everything.
+# The operator's addresses (D48): one to four IPv4 ranges, each a /17 or narrower (an ISP's block at most), none of
+# them everything.
 operator_ranges_ok(ranges) if {
 	count(ranges) > 0
+	count(ranges) <= 4
 	every r in ranges {
-		endswith(r, "/32")
-		not startswith(r, "0.0.0.0")
+		operator_range(r)
 	}
+}
+
+operator_range(r) if {
+	net.cidr_is_valid(r)
+	parts := split(r, "/")
+	count(parts) == 2
+	contains(parts[0], ".")
+	to_number(parts[1]) >= 17
+	not startswith(r, "0.")
 }

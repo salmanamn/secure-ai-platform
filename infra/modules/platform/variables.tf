@@ -29,7 +29,7 @@ variable "deployer_object_id" {
 
 variable "operator_ip_ranges" {
   type        = list(string)
-  description = "The operator's public addresses, each a /32: the API server, the registry and the vaults answer only these (D36, D39, D41)."
+  description = "The operator's public address ranges (one to four, each /17 or narrower): the API server, the registry and the vaults answer only these (D36, D39, D41, D48)."
 }
 
 variable "hub" {

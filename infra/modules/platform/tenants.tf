@@ -111,13 +111,15 @@ resource "azurerm_eventgrid_system_topic" "meetings" {
   }
 }
 
+# On the account, not the queue: Event Grid checks the delivery role on the destination account when it creates the
+# subscription (the queue-scoped role failed that check on 2026-12-02, D48).
 resource "azurerm_role_assignment" "meetings_events_to_queue" {
   count              = local.meetings
-  scope              = module.storage_meetings[0].queue_ids[local.meetings_queue]
+  scope              = module.storage_meetings[0].id
   role_definition_id = local.role_id.storage_queue_message_sender
   principal_id       = azurerm_eventgrid_system_topic.meetings[0].identity[0].principal_id
   principal_type     = "ServicePrincipal"
-  description        = "Event Grid delivers the manifests' blob events to the meetings queue (D40)"
+  description        = "Event Grid delivers the manifests' blob events to the meetings queue; checked on the account (D40, D48)"
 }
 
 resource "azurerm_eventgrid_system_topic_event_subscription" "meetings" {
