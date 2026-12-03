@@ -6,7 +6,7 @@ Capstone of the Cloud AI Architect portfolio: one Kubernetes platform that hosts
 [meeting-summarizer](https://github.com/salmanamn/meeting-summarizer)) on minikube and then on AKS, with one
 admission policy, tenant isolation, workload identity, Key Vault CSI and private endpoints.
 
-**Status:** M6 — the platform on AKS for one evening (applied by CI, deployed from the laptop, checked, destroyed); M5: the platform on Azure as Terraform, gated against floci-az; M1–M4: the admission policy, tenant isolation and three tenants on a laptop cluster. Decisions: [docs/decisions.md](docs/decisions.md)
+**Status:** M7 — the three tenants on AKS for one evening, end to end through private endpoints with workload identity (applied by CI, deployed from the laptop, checked, destroyed); M6: the platform on AKS for one evening (applied by CI, deployed from the laptop, checked, destroyed); M5: the platform on Azure as Terraform, gated against floci-az; M1–M4: the admission policy, tenant isolation and three tenants on a laptop cluster. Decisions: [docs/decisions.md](docs/decisions.md)
 ([index](docs/decisions-index.md)).
 
 ## Admission policy (M1–M4)
@@ -91,6 +91,27 @@ over the API server's one authorized address and Entra ID (D45).
 - Fail-closed with two controllers: one deleted, admission stays open; none, tenant writes fail while the cluster's
   own namespaces and cluster-scoped objects don't ([fail-closed](docs/evidence/m6-fail-closed.txt)).
 
+## AKS with the tenants (M7)
+
+The tenants' evening (`tenant_services` on, 104 resources), applied and destroyed by CI the same night
+([runs](docs/evidence/m7-deploy.txt)), with the platform deployed from the laptop as in M6 (D47–D49):
+
+- **Workload identity everywhere.** One Entra identity per tenant, federated to its service account, plus KEDA's
+  own, so KEDA scales from Service Bus and the meetings queue with no Secret
+  ([identity](docs/evidence/m7-identity-aks.txt)). The Functions hosts' keys live in each tenant's Key Vault and
+  reach the pods through the CSI driver. The hosts run with read-only roots.
+- **Private endpoints only.** Service Bus, Cosmos DB, storage and Azure OpenAI have their public side off; the
+  meetings account accepts only Event Grid's system topic, by identity, and refuses the laptop
+  ([refused](docs/evidence/m7-refused-aks.txt)). Egress is Cilium FQDN policies, judged by the admission policy:
+  the 13 FQDN cases ran live on AKS for the first time ([admission](docs/evidence/m7-admission-aks.txt), 67/67).
+- **End to end with real models.** Triage: three tickets through gpt-5.4-mini with the knowledge base in Cosmos DB,
+  one escalated, one flagged as a possible prompt injection ([triage](docs/evidence/m7-triage-aks.txt)). Meetings:
+  a recording uploaded inside the cluster, Event Grid → queue → KEDA → Whisper → summary
+  ([meetings](docs/evidence/m7-meetings-aks.txt)). Voice: a spoken question answered by Azure OpenAI and spoken
+  back ([voice](docs/evidence/m7-voice-aks.txt)).
+- The same 52 tenancy checks ([tenancy](docs/evidence/m7-tenancy-aks.txt)), and the node with everything on it
+  ([node](docs/evidence/m7-node-aks.txt)).
+
 ## Run it
 
 ```bash
@@ -103,6 +124,9 @@ uv run python scripts/live_cases.py && uv run python scripts/check_tenancy.py &&
 docker compose up -d floci-az && ./scripts/trust-floci-cert.sh && ./scripts/iac.sh static && ./scripts/iac.sh gate
 ./scripts/ci-deploy.sh apply && ./scripts/aks.sh settings && ./scripts/aks.sh credentials && ./scripts/aks.sh platform
 uv run python scripts/live_cases.py --context aks-aiplat-azure && uv run python scripts/check_fail_closed.py --context aks-aiplat-azure
+./scripts/ci-deploy.sh apply --tenants && ./scripts/aks.sh settings && ./scripts/aks.sh stack && ./scripts/aks.sh images
+./scripts/aks.sh credentials && ./scripts/aks.sh platform && ./scripts/aks.sh accounts && ./scripts/aks.sh keys triage
+./scripts/aks.sh tenant triage && ./scripts/aks.sh seed && uv run python scripts/check_aks_tenants.py --only triage
 ./scripts/ci-deploy.sh destroy && ./scripts/aks.sh forget
 ```
 

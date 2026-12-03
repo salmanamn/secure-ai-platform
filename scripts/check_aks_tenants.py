@@ -26,6 +26,7 @@ deployments, ids, stages, counts and timings; no `@`, no key, no account name.
 import argparse
 import datetime
 import json
+import re
 import subprocess
 import sys
 import urllib.error
@@ -90,15 +91,12 @@ def read_only(context: str | None, namespace: str, name: str) -> str:
 
 
 def pod_lines(context: str | None, namespace: str, available: list[str], scaled: str | None) -> list[str]:
-    lines = [
-        t.line(
-            t.available(context, namespace, d) == "True",
-            f"{namespace} {d} available",
-            "True",
-            t.available(context, namespace, d),
-        )
-        for d in available
-    ]
+    lines = []
+    for d in available:  # available/replicas, read as check_voice and check_meetings read it
+        seen = t.available(context, namespace, d)
+        ready, _, want = seen.partition("/")
+        ok = ready == want and ready not in ("", "0")
+        lines.append(t.line(ok, f"{namespace} {d} available", "all replicas available", seen))
     if scaled:
         ready = t.scaled_object_ready(context, namespace, scaled)
         lines.append(t.line(ready == "True", f"{namespace} ScaledObject {scaled} ready", "True", ready))
@@ -231,7 +229,11 @@ def error_code(url: str) -> str:
         with urllib.request.urlopen(url, timeout=10) as response:  # noqa: S310 - https, the stack's own endpoint
             return f"HTTP {response.status}"
     except urllib.error.HTTPError as error:
-        return error.headers.get("x-ms-error-code") or f"HTTP {error.code}"
+        code = error.headers.get("x-ms-error-code")
+        if not code:  # the firewall answers itself (Microsoft-HTTPAPI): no header, the code in the XML body
+            found = re.search(r"<Code>([^<]+)</Code>", error.read().decode("utf-8", "replace"))
+            code = found.group(1) if found else None
+        return code or f"HTTP {error.code}"
     except OSError as error:
         return type(error).__name__
 

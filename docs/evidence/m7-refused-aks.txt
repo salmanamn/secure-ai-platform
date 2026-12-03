@@ -1,0 +1,4 @@
+date: 2026-12-03T19:40Z
+context: aks-aiplat-azure
+OK   laptop -> meetings blob endpoint: expected AuthorizationFailure, seen AuthorizationFailure
+1/1 checks as expected

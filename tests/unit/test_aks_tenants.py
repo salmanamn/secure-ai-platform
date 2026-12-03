@@ -2,6 +2,8 @@
 the programs piped into pods, and what aks.sh never does with a secret."""
 
 import dataclasses
+import email.message
+import io
 import json
 import os
 import subprocess
@@ -318,6 +320,47 @@ def test_error_code_reads_storage_s_header(monkeypatch):
 
     monkeypatch.setattr(check_aks_tenants.urllib.request, "urlopen", refused)
     assert check_aks_tenants.error_code("https://example/") == "AuthorizationFailure"
+
+
+FIREWALL_BODY = (
+    b'\xef\xbb\xbf<?xml version="1.0" encoding="utf-8"?><Error><Code>AuthorizationFailure</Code>'
+    b"<Message>This request is not authorized to perform this operation."
+    b"\nRequestId:00000000-0000-0000-0000-000000000000\nTime:2026-12-03T19:12:00.0000000Z</Message></Error>"
+)
+
+
+def firewall_refusal(body: bytes):
+    """The storage firewall's 403 as Azure sent it on 2026-12-03: Microsoft-HTTPAPI, no x-ms-error-code, the code in
+    the XML body (with a byte order mark)."""
+
+    def refused(url, timeout):
+        headers = email.message.Message()
+        headers["Server"] = "Microsoft-HTTPAPI/2.0"
+        headers["Content-Type"] = "application/xml"
+        raise urllib.error.HTTPError(url, 403, "This request is not authorized.", headers, io.BytesIO(body))
+
+    return refused
+
+
+def test_error_code_reads_the_firewall_s_body_when_there_is_no_header(monkeypatch):
+    monkeypatch.setattr(check_aks_tenants.urllib.request, "urlopen", firewall_refusal(FIREWALL_BODY))
+    assert check_aks_tenants.error_code("https://example/") == "AuthorizationFailure"
+    monkeypatch.setattr(check_aks_tenants.urllib.request, "urlopen", firewall_refusal(b""))
+    assert check_aks_tenants.error_code("https://example/") == "HTTP 403"
+
+
+@pytest.mark.parametrize(
+    "seen, ok", [("1/1", True), ("2/2", True), ("1/2", False), ("0/0", False), ("0/1", False), ("missing", False)]
+)
+def test_a_deployment_is_available_when_every_wanted_replica_is_ready(monkeypatch, seen, ok):
+    """tenant_check.available() answers "ready/wanted", never "True" (M7's second evening: three FAILs on pods that
+    were up). Zero wanted is not available: the always-on deployments run one replica."""
+    monkeypatch.setattr(check_aks_tenants.t, "available", lambda context, namespace, name: seen)
+    monkeypatch.setattr(check_aks_tenants, "read_only", lambda context, namespace, name: "true")
+    lines = check_aks_tenants.pod_lines(None, "voice", ["gateway"], None)
+    assert len(lines) == 1
+    assert lines[0].startswith("OK   voice gateway available:" if ok else "FAIL voice gateway available:")
+    assert lines[0].endswith(f"seen {seen}")
 
 
 def identity_pod(container: str, audience: str = "api://AzureADTokenExchange", env: bool = True) -> dict:

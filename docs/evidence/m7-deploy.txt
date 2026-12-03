@@ -1,0 +1,12 @@
+# deploy.yml runs of the M7 evening (apply with the tenants' services, destroy)
+run 47168721386 2026-12-03T17:59:50Z success
+  plan success 0 min
+  apply success 17 min
+  46 tests, 46 passed, 0 warnings, 0 failures, 0 exceptions
+  Plan: 104 to add, 0 to change, 0 to destroy.
+run 47189316495 2026-12-03T19:50:00Z success
+  plan success 1 min
+  apply success 17 min
+  OK   rg-aiplat-azure deleted
+  OK   rg-aiplat-azure-nodes deleted
+  Plan: 0 to add, 0 to change, 104 to destroy.
