@@ -51,11 +51,13 @@ module "endpoint" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "registry" {
-  count                          = var.diagnostics_enabled ? 1 : 0
-  name                           = "diag-to-law"
-  target_resource_id             = azurerm_container_registry.this.id
-  log_analytics_workspace_id     = var.log_analytics_workspace_id
-  log_analytics_destination_type = "Dedicated" # ContainerRegistryLoginEvents, ContainerRegistryRepositoryEvents
+  count                      = var.diagnostics_enabled ? 1 : 0
+  name                       = "diag-to-law"
+  target_resource_id         = azurerm_container_registry.this.id
+  log_analytics_workspace_id = var.log_analytics_workspace_id
+  # No log_analytics_destination_type: a registry's logs only go to resource-specific tables
+  # (ContainerRegistryLoginEvents, ContainerRegistryRepositoryEvents), Azure keeps no destination type for it, and
+  # azurerm planned `Dedicated` again on every plan (D50)
 
   enabled_log {
     category_group = "allLogs"
