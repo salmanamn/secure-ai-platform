@@ -1,0 +1,13 @@
+date: 2026-12-03T19:43Z
+context: aks-aiplat-azure
+OK   voice gateway available: expected all replicas available, seen 1/1
+OK   voice stt available: expected all replicas available, seen 1/1
+OK   voice tts available: expected all replicas available, seen 1/1
+OK   voice gateway workload identity: expected a token file, seen /var/run/secrets/azure/tokens/azure-identity-token
+OK   e2e tts spoke the question: expected 200 and a WAV, seen 200, 140332 bytes
+OK   e2e gateway /api/turn: expected 200, seen 200 after 6.2 s
+OK   e2e stt heard something: expected text, seen ما هي عاصمة من ملكة البحرين
+OK   e2e the chat answered: expected text, seen عاصمة مملكة البحرين هي المنامة.
+OK   e2e tts answered with a WAV: expected RIFF/WAVE, seen 164908 bytes
+     timings: {"stt": 0.75, "chat": 2.21, "tts": 0.42, "total": 3.38}
+9/9 checks as expected

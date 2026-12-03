@@ -1,0 +1,53 @@
+# The platform on AKS from the laptop (scripts/aks.sh), 2026-12-03T19:46Z
+cluster: aks-aiplat-azure, registry: <registry> (ACR), node subnet endpoints: 10.110.1.0/26
+OK   stack values for 15 placeholders (names and ids, kept in ~/.cache/aiplat-aks)
+OK   mailpit in the registry by its release digest (sha256:aef2aacc11f0…)
+OK   meeting-summarizer in the registry by its release digest (sha256:a5fd2851ba1d…)
+OK   voice-gateway in the registry by its release digest (sha256:87d8e6b9edff…)
+OK   voice-models in the registry by its release digest (sha256:d454e2412777…)
+OK   voice-stt in the registry by its release digest (sha256:13b3bcdab446…)
+OK   voice-tts in the registry by its release digest (sha256:332f014ff374…)
+OK   mailpit in the registry by its release digest (sha256:aef2aacc11f0…)
+OK   meeting-summarizer in the registry by its release digest (sha256:a5fd2851ba1d…)
+OK   voice-gateway in the registry by its release digest (sha256:87d8e6b9edff…)
+OK   voice-models in the registry by its release digest (sha256:d454e2412777…)
+OK   voice-stt in the registry by its release digest (sha256:13b3bcdab446…)
+OK   voice-tts in the registry by its release digest (sha256:332f014ff374…)
+OK   server v1.36.5, 1 node(s): Standard_F8as_v6
+OK   gatekeeper 3.23.1 (aks): 2 controller replica(s) ready, extra-namespaces on kube-system
+OK   template k8splatformallowedimages created
+OK   template k8splatformcontainerresources created
+OK   template k8splatformnoserviceaccounttoken created
+OK   template k8splatformtenantfqdnpolicy created
+OK   template k8splatformtenantnamespace created
+OK   template k8splatformtenantnetworkpolicy created
+OK   template k8splatformtenantrolebinding created
+OK   platform-allowed-images: <registry>.azurecr.io/ added, digest only
+OK   platform-allowed-images enforced
+OK   platform-container-resources enforced
+OK   platform-no-sa-token enforced
+OK   platform-tenant-fqdn-policy enforced
+OK   platform-tenant-namespace enforced
+OK   platform-tenant-network-policy enforced
+OK   platform-tenant-role-binding enforced
+OK   keda 2.21.1: 2 cluster trigger authentication(s)
+OK   serviceaccount triage/triage: workload identity annotated
+OK   serviceaccount voice/voice: workload identity annotated
+OK   serviceaccount meetings/meetings: workload identity annotated
+OK   triage's vault: 8 key(s) written, 0 kept
+OK   meetings's vault: 5 key(s) written, 0 kept
+OK   triage: AKS release applied (17 objects)
+OK   triage's knowledge base: Indexed 28 documents (18 KB chunks, 10 tickets) with text-embedding-3-small
+OK   meetings: AKS release applied (11 objects)
+OK   voice: AKS release applied (18 objects)
+OK   gatekeeper gatekeeper:v3.23.1: controller 2/2 ready, budget minAvailable 1, webhook failurePolicy Fail
+OK   keda keda:2.21.1: 3/3 deployments ready
+OK   platform-allowed-images: enforced by 3 pod(s), 0 audit violations
+OK   platform-container-resources: enforced by 3 pod(s), 0 audit violations
+OK   platform-no-sa-token: enforced by 3 pod(s), 0 audit violations
+OK   platform-tenant-fqdn-policy: enforced by 3 pod(s), 0 audit violations
+OK   platform-tenant-namespace: enforced by 3 pod(s), 0 audit violations
+OK   platform-tenant-network-policy: enforced by 3 pod(s), 0 audit violations
+OK   platform-tenant-role-binding: enforced by 3 pod(s), 0 audit violations
+OK   namespaces: default gatekeeper-system keda kube-node-lease kube-public kube-system meetings triage voice
+50 OK, 0 FAIL

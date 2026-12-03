@@ -1,0 +1,17 @@
+date: 2026-12-03T19:28Z
+context: aks-aiplat-azure
+OK   meetings meetings-http available: expected all replicas available, seen 1/1
+OK   meetings ScaledObject meetings-worker ready: expected True, seen True
+OK   meetings meetings-worker idle: expected 0 replicas, seen 0 replicas
+OK   meetings meetings-http read-only root: expected true, seen true
+OK   meetings meetings-worker read-only root: expected true, seen true
+OK   meetings models Job (Hugging Face by name): expected succeeded, seen meetings-models-98979335 1
+OK   meetings http pod workload identity: expected a token file, seen /var/run/secrets/azure/tokens/azure-identity-token
+OK   meetings host key files from the vault: expected 5 files, seen 5 files
+OK   e2e p7-m02-222849 uploaded, manifest last: expected exit 0, seen uploaded
+OK   e2e keda scaled the worker up from the queue: expected 0 -> 1, seen 0 -> 1 after 6 s
+OK   e2e p7-m02-222849 job: expected summarised, seen summarised after 158 s, attempts 1
+OK   e2e p7-m02-222849 summary on the record: expected a summary, seen {"decisions": 0, "action_items": 0, "open_questions": 1}
+OK   e2e p7-m02-222849 transcribed in the worker by Whisper: expected its log line, seen found
+OK   e2e keda scaled the worker back to zero: expected 0 replicas, seen 0 after 59 s
+14/14 checks as expected

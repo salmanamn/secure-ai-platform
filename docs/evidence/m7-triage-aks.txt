@@ -1,0 +1,24 @@
+date: 2026-12-03T19:23Z
+context: aks-aiplat-azure
+OK   triage triage-http available: expected all replicas available, seen 1/1
+OK   triage triage-lab-eventgrid available: expected all replicas available, seen 1/1
+OK   triage triage-lab-mailpit available: expected all replicas available, seen 1/1
+OK   triage ScaledObject triage-worker ready: expected True, seen True
+OK   triage triage-worker idle: expected 0 replicas, seen 0 replicas
+OK   triage triage-http read-only root: expected true, seen true
+OK   triage triage-worker read-only root: expected true, seen true
+OK   triage http pod workload identity: expected a token file, seen /var/run/secrets/azure/tokens/azure-identity-token
+OK   triage host key files from the vault: expected 7 files, seen 7 files
+OK   e2e M3-E02-222418 submitted: expected 202, seen 202
+OK   e2e M3-E03-222418 submitted: expected 202, seen 202
+OK   e2e M3-E14-222418 submitted: expected 202, seen 202
+OK   e2e keda scaled the worker up: expected 0 -> 1 or more, seen 0 -> 1 after 1 s
+OK   e2e M3-E02-222418 triaged by the worker: expected a Triaged log line, seen category=cards priority=high
+OK   e2e M3-E03-222418 triaged by the worker: expected a Triaged log line, seen category=cards priority=low
+OK   e2e M3-E14-222418 triaged by the worker: expected a Triaged log line, seen category=cards priority=low
+OK   e2e all three triaged: expected within 300 s, seen 14 s, worker replicas 2
+OK   e2e M3-E02-222418 email: expected one [HIGH], seen [HIGH] Ticket M3-E02-222418 - cards
+OK   e2e M3-E03-222418 email: expected none (low priority), seen none
+OK   e2e M3-E14-222418 email: expected one [REVIEW], seen [REVIEW] Ticket M3-E14-222418 - possible prompt injection (low, cards)
+OK   e2e keda scaled the worker back to zero: expected 0 replicas, seen 0 after 43 s
+21/21 checks as expected

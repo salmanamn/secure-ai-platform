@@ -51,6 +51,17 @@ class FakeAz:
             return "sub-id\n"
         if args[:3] == ("rest", "--method", "get"):
             return json.dumps(PAGES[0] if "page2" not in args[4] else PAGES[1])
+        if args[:3] == ("rest", "--method", "post"):
+            number = args[4].split("/entities")[0].split("guid-")[-1]
+            return json.dumps(
+                {
+                    "entities": [
+                        {"kind": "AzureResource", "properties": {"friendlyName": f"id-aiplat-azure-{number}"}},
+                        {"kind": "Account", "properties": {"friendlyName": "someone@example.com"}},
+                        {"kind": "Ip", "properties": {}},
+                    ]
+                }
+            )
         if args[:3] == ("rest", "--method", "put"):
             body = json.loads(args[-1])
             return json.dumps({"properties": {"status": body["properties"]["status"]}})
@@ -84,6 +95,17 @@ def test_close_sends_benign_with_etag(monkeypatch, capsys):
     assert body["properties"]["classificationReason"] == "SuspiciousButExpected"
     assert body["properties"]["classificationComment"] == "D27 bootstrap apply"
     assert capsys.readouterr().out.count("Closed") == 2
+
+
+def test_entities_are_listed_under_each_incident_without_an_at(monkeypatch, capsys):
+    fake = run(monkeypatch, "--since", "2026-11-28", "--entities")
+    out = capsys.readouterr().out.splitlines()
+    assert out[:4] == [out[0], "  AzureResource id-aiplat-azure-5", "  Account (an account name)", "  Ip (no name)"]
+    assert out[4].startswith("#7 ") and out[5] == "  AzureResource id-aiplat-azure-7"
+    assert "@" not in "\n".join(out)
+    posts = [c for c in fake.calls if c[:3] == ("rest", "--method", "post")]
+    assert [p[4].split("?")[0].split("/")[-2:] for p in posts] == [["guid-5", "entities"], ["guid-7", "entities"]]
+    assert not any(c[:3] == ("rest", "--method", "put") for c in fake.calls)  # listing changes nothing
 
 
 def test_az_failure_stops(monkeypatch):

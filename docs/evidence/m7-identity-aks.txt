@@ -1,0 +1,7 @@
+date: 2026-12-03T19:11Z
+context: aks-aiplat-azure
+OK   keda operator workload identity: expected a token file, seen /var/run/secrets/azure/tokens/azure-identity-token
+OK   serviceaccount triage/triage: expected annotated, seen annotated
+OK   serviceaccount voice/voice: expected annotated, seen annotated
+OK   serviceaccount meetings/meetings: expected annotated, seen annotated
+4/4 checks as expected
