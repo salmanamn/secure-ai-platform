@@ -1,0 +1,14 @@
+actual cost 2026-12-02 .. 2026-12-04 (UTC), rg-aiplat-azure and rg-aiplat-azure-nodes
+    0.0000 USD  rg-aiplat-azure              Azure Cosmos DB
+    0.0047 USD  rg-aiplat-azure              Azure DNS
+    0.0675 USD  rg-aiplat-azure              Container Registry
+    0.0000 USD  rg-aiplat-azure              Key Vault
+    1.9580 USD  rg-aiplat-azure              Service Bus
+    0.0000 USD  rg-aiplat-azure              Storage
+    0.1650 USD  rg-aiplat-azure              Virtual Network
+    0.0000 USD  rg-aiplat-azure-nodes        Bandwidth
+    0.0000 USD  rg-aiplat-azure-nodes        Load Balancer
+    0.0000 USD  rg-aiplat-azure-nodes        Storage
+    0.5841 USD  rg-aiplat-azure-nodes        Virtual Machines
+    0.0082 USD  rg-aiplat-azure-nodes        Virtual Network
+total: 2.7876 USD

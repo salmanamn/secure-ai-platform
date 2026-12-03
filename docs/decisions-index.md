@@ -4,7 +4,7 @@ Generated from the headings of [decisions.md](decisions.md) by `scripts/decision
 hand. `tests/unit/test_decisions.py` fails when this file and the headings disagree, or when a number is
 missing or used twice.
 
-49 decisions (D1–D49): 18 updated by a later one, 2 with a status of
+50 decisions (D1–D50): 19 updated by a later one, 2 with a status of
 their own (open questions, workarounds); the rest accepted as written.
 
 | # | Decision | Status |
@@ -47,14 +47,15 @@ their own (open questions, workarounds); the rest accepted as written.
 | [D36](decisions.md#d36--m5s-choices-for-aks-the-laptops-helm-installs-136-a-public-api-server-for-the-operator-service-bus-premium-updates-d5-d22) | M5's choices for AKS: the laptop's Helm installs, 1.36, a public API server for the operator, Service Bus Premium | accepted; updates D5, D22; updated by D45, D48 |
 | [D37](decisions.md#d37--the-spoke-one-vnet-peered-with-project-1s-hub-private-dns-for-every-endpoint) | The spoke: one VNet peered with Project 1's hub, private DNS for every endpoint | accepted |
 | [D38](decisions.md#d38--the-cluster-project-4s-aks-in-the-spoke) | The cluster: Project 4's AKS in the spoke | accepted; updated by D45, D47, D49 |
-| [D39](decisions.md#d39--the-registry-on-aks-acr-premium-behind-a-private-endpoint-updates-d29) | The registry on AKS: ACR Premium behind a private endpoint | accepted; updates D29; updated by D48 |
-| [D40](decisions.md#d40--the-tenants-data-services-private-endpoints-entra-id-only) | The tenants' data services: private endpoints, Entra ID only | accepted; updated by D47, D48 |
+| [D39](decisions.md#d39--the-registry-on-aks-acr-premium-behind-a-private-endpoint-updates-d29) | The registry on AKS: ACR Premium behind a private endpoint | accepted; updates D29; updated by D48, D50 |
+| [D40](decisions.md#d40--the-tenants-data-services-private-endpoints-entra-id-only) | The tenants' data services: private endpoints, Entra ID only | accepted; updated by D47, D48, D50 |
 | [D41](decisions.md#d41--identities-and-vaults-one-identity-per-tenant-one-vault-per-tenant-with-secrets) | Identities and vaults: one identity per tenant, one vault per tenant with secrets | accepted; updated by D47, D48 |
-| [D42](decisions.md#d42--infrastructure-as-code-one-composition-module-a-plan-gate-against-floci-az-ci-deploys) | Infrastructure as code: one composition module, a plan gate against floci-az, CI deploys | accepted; updated by D48 |
+| [D42](decisions.md#d42--infrastructure-as-code-one-composition-module-a-plan-gate-against-floci-az-ci-deploys) | Infrastructure as code: one composition module, a plan gate against floci-az, CI deploys | accepted; updated by D48, D50 |
 | [D43](decisions.md#d43--project-1s-bootstrap-this-repos-federated-credentials-and-six-more-assignable-roles) | Project 1's bootstrap: this repo's federated credentials and six more assignable roles | accepted |
 | [D44](decisions.md#d44--what-an-evening-costs-and-what-m5-doesnt-prove) | What an evening costs, and what M5 doesn't prove | accepted |
 | [D45](decisions.md#d45--m6s-choices-for-the-first-aks-evening-the-laptop-deploys-two-gatekeeper-controllers-no-entra-groups-yet-updates-d36-d38) | M6's choices for the first AKS evening: the laptop deploys, two Gatekeeper controllers, no Entra groups yet | accepted; updates D36, D38; updated by D47 |
 | [D46](decisions.md#d46--the-first-aks-evening-the-platform-alone-as-on-the-laptop-m6) | The first AKS evening: the platform alone, as on the laptop (M6) | accepted |
 | [D47](decisions.md#d47--m7s-choices-for-the-tenants-evening-and-the-preflight-fqdn-policies-judged-the-endpoints-subnet-the-tenants-accounts-charts-with-an-azure-mode-updates-d31-d38-d40-d41-d45) | M7's choices for the tenants' evening, and the preflight: FQDN policies judged, the endpoints' subnet, the tenants' accounts, charts with an Azure mode | accepted; updates D31, D38, D40, D41, D45; updated by D49 |
 | [D48](decisions.md#d48--m7s-first-evening-stopped-the-event-subscriptions-role-scope-the-operators-ranges-ci-deploys-run-lookup-updates-d36-d39-d40-d41-d42) | M7's first evening stopped: the event subscription's role scope, the operator's ranges, ci-deploy's run lookup | accepted; updates D36, D39, D40, D41, D42; updated by D49 |
-| [D49](decisions.md#d49--m7s-second-evening-the-three-tenants-on-aks-through-their-private-endpoints-all-green-destroyed-updates-d38-d47-d48) | M7's second evening: the three tenants on AKS through their private endpoints, all green, destroyed | accepted; updates D38, D47, D48 |
+| [D49](decisions.md#d49--m7s-second-evening-the-three-tenants-on-aks-through-their-private-endpoints-all-green-destroyed-updates-d38-d47-d48) | M7's second evening: the three tenants on AKS through their private endpoints, all green, destroyed | accepted; updates D38, D47, D48; updated by D50 |
+| [D50](decisions.md#d50--no-perpetual-diff-acrs-diagnostic-setting-without-a-destination-type-the-vector-containers-deployment-named-by-its-content-updates-d39-d40-d42-d49) | No perpetual diff: ACR's diagnostic setting without a destination type, the vector container's deployment named by its content | accepted; updates D39, D40, D42, D49 |

@@ -17,6 +17,34 @@ def read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
+def block(rel: str, header: str) -> str:
+    """One top-level block of a .tf file, from its header to its closing brace."""
+    return read(rel).split(header, 1)[1].split("\n}\n", 1)[0]
+
+
+def test_the_registry_s_diagnostics_set_no_destination_type():
+    """A registry's logs only go to resource-specific tables; Azure keeps no destination type for it, so setting one
+    was a change on every plan (D50)."""
+    setting = block("infra/modules/registry/main.tf", 'resource "azurerm_monitor_diagnostic_setting" "registry"')
+    assert "log_analytics_destination_type =" not in setting
+    assert 'category_group = "allLogs"' in setting
+
+
+def test_the_vector_container_s_deployment_is_named_by_its_content():
+    """ARM's read-back of the template and parameters is ignored; a real change renames, so replaces, the deployment
+    (D50)."""
+    text = read("infra/modules/cosmos/main.tf")
+    deployment = block(
+        "infra/modules/cosmos/main.tf", 'resource "azurerm_resource_group_template_deployment" "vector_container"'
+    )
+    assert 'name                = "cosmos-${var.vector_container}-container-${local.vector_hash}"' in deployment
+    assert "template_content    = local.vector_template" in deployment
+    assert "parameters_content  = local.vector_parameters" in deployment
+    assert "ignore_changes = [template_content, parameters_content]" in deployment
+    assert 'sha256("${local.vector_template}${local.vector_parameters}")' in text
+    assert 'file("${path.module}/knowledge-container.json")' in text
+
+
 def test_terraform_tenants_are_the_platforms():
     tenants_tf = read("infra/modules/platform/tenants.tf")
     in_terraform = re.findall(r"^\s+(\w+)\s+= \{ vault = (?:true|false) \}", tenants_tf, re.MULTILINE)

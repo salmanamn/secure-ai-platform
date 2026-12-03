@@ -67,18 +67,33 @@ resource "azurerm_cosmosdb_sql_container" "this" {
   partition_key_paths = ["/id"]
 }
 
-resource "azurerm_resource_group_template_deployment" "vector_container" {
-  count               = var.vector_container == null ? 0 : 1
-  name                = "cosmos-${var.vector_container}-container"
-  resource_group_name = var.resource_group_name
-  deployment_mode     = "Incremental"
-  template_content    = file("${path.module}/knowledge-container.json")
-  parameters_content = jsonencode({
+# azurerm reads the template back through ARM's export of the deployment, and the parameters from the deployment,
+# not byte for byte as they were sent: a plan right after a clean apply updated the deployment in place (D49). So
+# Terraform ignores both after creation, and the deployment's name ends with a hash of both: a real change to Project
+# 3's template (still copied unchanged) or to a parameter is a new name, which replaces the deployment. Deleting the
+# old one deletes its container; Cosmos DB can't change a container's vector policy after creation anyway (D50).
+locals {
+  vector_template = file("${path.module}/knowledge-container.json")
+  vector_hash     = substr(sha256("${local.vector_template}${local.vector_parameters}"), 0, 8)
+  vector_parameters = jsonencode({
     accountName   = { value = azurerm_cosmosdb_account.this.name }
     databaseName  = { value = azurerm_cosmosdb_sql_database.this.name }
     containerName = { value = var.vector_container }
     dimensions    = { value = 768 } # ticket-triage-agent D9
   })
+}
+
+resource "azurerm_resource_group_template_deployment" "vector_container" {
+  count               = var.vector_container == null ? 0 : 1
+  name                = "cosmos-${var.vector_container}-container-${local.vector_hash}"
+  resource_group_name = var.resource_group_name
+  deployment_mode     = "Incremental"
+  template_content    = local.vector_template
+  parameters_content  = local.vector_parameters
+
+  lifecycle {
+    ignore_changes = [template_content, parameters_content]
+  }
 }
 
 module "endpoint" {
