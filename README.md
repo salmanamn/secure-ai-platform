@@ -4,10 +4,65 @@ Capstone of the Cloud AI Architect portfolio: one Kubernetes platform that hosts
 ([ticket-triage-agent](https://github.com/salmanamn/ticket-triage-agent),
 [arabic-voice-assistant](https://github.com/salmanamn/arabic-voice-assistant),
 [meeting-summarizer](https://github.com/salmanamn/meeting-summarizer)) on minikube and then on AKS, with one
-admission policy, tenant isolation, workload identity, Key Vault CSI and private endpoints.
+admission policy, tenant isolation, workload identity, Key Vault CSI and private endpoints. It sits on
+[secure-landing-zone](https://github.com/salmanamn/secure-landing-zone)'s hub and CI identities, and
+[kql-threat-detection-lab](https://github.com/salmanamn/kql-threat-detection-lab) watches it.
 
-**Status:** M7 — the three tenants on AKS for one evening, end to end through private endpoints with workload identity (applied by CI, deployed from the laptop, checked, destroyed); M6: the platform on AKS for one evening (applied by CI, deployed from the laptop, checked, destroyed); M5: the platform on Azure as Terraform, gated against floci-az; M1–M4: the admission policy, tenant isolation and three tenants on a laptop cluster. Decisions: [docs/decisions.md](docs/decisions.md)
-([index](docs/decisions-index.md)).
+**Status: done (M1–M8).** M8: four detections for the platform, built and proven on its real logs, and this
+README as a reference architecture; M7: the three tenants on AKS for one evening, end to end through private
+endpoints with workload identity; M6: the platform alone on AKS; M5: the platform as Terraform, gated against
+floci-az; M1–M4: the admission policy, tenant isolation and three tenants on a laptop cluster. Nothing runs on Azure
+between evenings. Decisions: [docs/decisions.md](docs/decisions.md) ([index](docs/decisions-index.md)).
+
+## Reference architecture
+
+```mermaid
+flowchart LR
+  subgraph GH["GitHub"]
+    PR["Pull request"] --> GATE["CI: lint, unit, policy,<br/>iac-static, iac-plan"]
+    GATE --> DEP["deploy.yml: plan, approval,<br/>apply the exact plan"]
+  end
+  OP["Operator's laptop<br/>(ISP ranges only)"]
+  subgraph AZ["Azure subscription (secure-landing-zone)"]
+    HUB["Hub VNet, private DNS zones"]
+    subgraph SPOKE["Spoke VNet"]
+      AKS["AKS 1.36: Entra ID + Azure RBAC,<br/>workload identity, Cilium FQDN policies,<br/>Key Vault CSI, Gatekeeper, KEDA<br/>tenants: triage, voice, meetings"]
+      PE["Private endpoints"]
+    end
+    ACR["ACR Premium"]
+    KV["Key Vault per tenant"]
+    DATA["Service Bus Premium, Cosmos DB,<br/>Storage, Azure OpenAI"]
+    EG["Event Grid system topic"]
+    LAW["log-slz-platform + Sentinel"]
+  end
+  DEP -- "OIDC: id-slz-plan, id-slz-apply" --> AZ
+  OP -- "Entra ID, Helm" --> AKS
+  HUB --- SPOKE
+  AKS --> PE
+  PE --> ACR
+  PE --> KV
+  PE --> DATA
+  EG -- "managed identity" --> DATA
+  AKS -. "audit logs" .-> LAW
+  ACR -. "repository events" .-> LAW
+  KV -. "audit events" .-> LAW
+  LAW --> DET["SLZ-001 to SLZ-014<br/>(kql-threat-detection-lab)"]
+```
+
+| Concern | What the platform does | Why, and the alternative it turned down | Decisions |
+|---|---|---|---|
+| Admission | Gatekeeper from Helm with two controllers, six rules on workloads (not only pods), failing closed for tenants and never for the cluster | AKS's Azure Policy add-on fails open | D4–D10, D36, D45 |
+| Tenancy | one namespace per tenant from one spec: quota, limits, the platform's own roles, deny-all network policies | built-in roles grant Secrets and RBAC | D3, D15–D19 |
+| Tenant software | the tenant's own chart at a pinned commit, rendered and committed, every image by digest | trusting a chart's defaults at deploy time | D25, D30 |
+| Network | a spoke peered with Project 1's hub; Cilium FQDN egress judged by the admission policy; data services only through private endpoints | public endpoints with IP rules | D18, D31, D37, D40, D47 |
+| Identity | one workload identity per tenant and one for KEDA, federated to their service accounts; Entra ID only, local auth off | connection strings and keys in Secrets | D22, D41, D47 |
+| Secrets | one Key Vault per tenant, reaching pods through the CSI driver; the operator writes, the tenant reads | Kubernetes Secrets holding keys | D35, D41, D47 |
+| Operator access | the API server, ACR and vaults answer the operator's ISP ranges (four /17-or-narrower blocks) and Entra ID | a jump VM in the hub (more cost, more to run) | D36, D48 |
+| Delivery | one Terraform composition, gated against floci-az (Checkov, 46 Conftest rules, 65 mutations that must be denied), applied by CI from the exact approved plan, destroyed the same evening | applying from a laptop | D42–D44 |
+| Detection | logs to Project 1's workspace; four rules for the platform in Project 2, built on what its evenings logged | rules written from documentation alone | D51 |
+
+What it costs: the platform alone, 0.98 USD for an evening (M6); the tenants' stack, about 6.3 USD for two evenings
+(M7, D49), most of it Service Bus Premium, which bills by the hour from creation.
 
 ## Admission policy (M1–M4)
 
@@ -111,6 +166,33 @@ The tenants' evening (`tenant_services` on, 104 resources), applied and destroye
   back ([voice](docs/evidence/m7-voice-aks.txt)).
 - The same 52 tenancy checks ([tenancy](docs/evidence/m7-tenancy-aks.txt)), and the node with everything on it
   ([node](docs/evidence/m7-node-aks.txt)).
+
+## Detections (M8)
+
+[kql-threat-detection-lab](https://github.com/salmanamn/kql-threat-detection-lab) holds the rules (its D16–D18).
+Each was written after reading what this platform's evenings had logged, and run on those logs:
+
+| Rule | Fires on | On the real evenings |
+|---|---|---|
+| SLZ-011 | the registry used from a public address (only the private endpoint is the cluster's) | 14: the operator's pushes and import, Medium |
+| SLZ-012 | a Key Vault secret read from a public address (the CSI driver reads through the private endpoint) | 0, out of 346 reads |
+| SLZ-013 | a Kubernetes RBAC change by anyone but AKS itself | 71: the operator's Helm and kubectl, 18 of them High |
+| SLZ-014 | exec, attach or port-forward into a pod | 3: CI probing its network policy (Project 4) |
+
+The run found two things the documentation hadn't: a registry without a private endpoint is pulled from public
+addresses, so SLZ-011 only covers this platform's; and kubectl 1.37's exec is audited as `create`, so AKS's
+`kube-audit-admin` category does keep it ([evidence](https://github.com/salmanamn/kql-threat-detection-lab/blob/main/docs/evidence/m8-real-run.txt)).
+The rules aren't deployed to Sentinel: that would come with the next evening, and there is no next evening (D51).
+
+## Limits
+
+- **Not proven on Azure:** D50's fix for the two perpetual changes (no plan has followed an apply since), and a live
+  Sentinel incident from SLZ-011 to SLZ-014 (D51).
+- **One node, one zone** (`Standard_F8as_v6`, AKS Free tier): an evening's platform, not a production one.
+- **The operator is one person**, reaching the cluster from an ISP's blocks: tens of thousands of addresses, each
+  still needing Entra ID and an RBAC role. No Entra groups for tenant admins yet (D45).
+- **The laptop deploys the platform** onto the cluster (Helm, from the API server's authorized ranges); CI applies
+  only the Azure resources.
 
 ## Run it
 
