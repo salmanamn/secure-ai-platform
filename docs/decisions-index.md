@@ -4,7 +4,7 @@ Generated from the headings of [decisions.md](decisions.md) by `scripts/decision
 hand. `tests/unit/test_decisions.py` fails when this file and the headings disagree, or when a number is
 missing or used twice.
 
-50 decisions (D1–D50): 19 updated by a later one, 2 with a status of
+51 decisions (D1–D51): 20 updated by a later one, 2 with a status of
 their own (open questions, workarounds); the rest accepted as written.
 
 | # | Decision | Status |
@@ -58,4 +58,5 @@ their own (open questions, workarounds); the rest accepted as written.
 | [D47](decisions.md#d47--m7s-choices-for-the-tenants-evening-and-the-preflight-fqdn-policies-judged-the-endpoints-subnet-the-tenants-accounts-charts-with-an-azure-mode-updates-d31-d38-d40-d41-d45) | M7's choices for the tenants' evening, and the preflight: FQDN policies judged, the endpoints' subnet, the tenants' accounts, charts with an Azure mode | accepted; updates D31, D38, D40, D41, D45; updated by D49 |
 | [D48](decisions.md#d48--m7s-first-evening-stopped-the-event-subscriptions-role-scope-the-operators-ranges-ci-deploys-run-lookup-updates-d36-d39-d40-d41-d42) | M7's first evening stopped: the event subscription's role scope, the operator's ranges, ci-deploy's run lookup | accepted; updates D36, D39, D40, D41, D42; updated by D49 |
 | [D49](decisions.md#d49--m7s-second-evening-the-three-tenants-on-aks-through-their-private-endpoints-all-green-destroyed-updates-d38-d47-d48) | M7's second evening: the three tenants on AKS through their private endpoints, all green, destroyed | accepted; updates D38, D47, D48; updated by D50 |
-| [D50](decisions.md#d50--no-perpetual-diff-acrs-diagnostic-setting-without-a-destination-type-the-vector-containers-deployment-named-by-its-content-updates-d39-d40-d42-d49) | No perpetual diff: ACR's diagnostic setting without a destination type, the vector container's deployment named by its content | accepted; updates D39, D40, D42, D49 |
+| [D50](decisions.md#d50--no-perpetual-diff-acrs-diagnostic-setting-without-a-destination-type-the-vector-containers-deployment-named-by-its-content-updates-d39-d40-d42-d49) | No perpetual diff: ACR's diagnostic setting without a destination type, the vector container's deployment named by its content | accepted; updates D39, D40, D42, D49; updated by D51 |
+| [D51](decisions.md#d51--m8-detections-built-on-the-real-evenings-logs-the-readme-as-a-reference-architecture-no-new-azure-updates-d50) | M8: detections built on the real evenings' logs, the README as a reference architecture, no new Azure | accepted; updates D50 |
