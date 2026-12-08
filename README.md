@@ -12,7 +12,8 @@ admission policy, tenant isolation, workload identity, Key Vault CSI and private
 README as a reference architecture; M7: the three tenants on AKS for one evening, end to end through private
 endpoints with workload identity; M6: the platform alone on AKS; M5: the platform as Terraform, gated against
 floci-az; M1–M4: the admission policy, tenant isolation and three tenants on a laptop cluster. Nothing runs on Azure
-between evenings. Decisions: [docs/decisions.md](docs/decisions.md) ([index](docs/decisions-index.md)).
+between evenings. The story in one page: [docs/case-study.md](docs/case-study.md). Decisions:
+[docs/decisions.md](docs/decisions.md) ([index](docs/decisions-index.md)).
 
 ## Reference architecture
 
@@ -51,7 +52,7 @@ flowchart LR
 
 | Concern | What the platform does | Why, and the alternative it turned down | Decisions |
 |---|---|---|---|
-| Admission | Gatekeeper from Helm with two controllers, six rules on workloads (not only pods), failing closed for tenants and never for the cluster | AKS's Azure Policy add-on fails open | D4–D10, D36, D45 |
+| Admission | Gatekeeper from Helm with two controllers, seven rules on workloads (not only pods), failing closed for tenants and never for the cluster | AKS's Azure Policy add-on fails open | D4–D10, D36, D45 |
 | Tenancy | one namespace per tenant from one spec: quota, limits, the platform's own roles, deny-all network policies | built-in roles grant Secrets and RBAC | D3, D15–D19 |
 | Tenant software | the tenant's own chart at a pinned commit, rendered and committed, every image by digest | trusting a chart's defaults at deploy time | D25, D30 |
 | Network | a spoke peered with Project 1's hub; Cilium FQDN egress judged by the admission policy; data services only through private endpoints | public endpoints with IP rules | D18, D31, D37, D40, D47 |
@@ -73,6 +74,7 @@ What it costs: the platform alone, 0.98 USD for an evening (M6); the tenants' st
 | `platform-container-resources` | a container without CPU and memory requests and a memory limit |
 | `platform-no-sa-token` | a pod spec that does not set `automountServiceAccountToken: false` |
 | `platform-tenant-network-policy` | a tenant NetworkPolicy that admits other namespaces (KEDA's excepted) or addresses, reaches a namespace other than `kube-system` or a range not listed for that tenant, or has a rule without peers; the internet only for a listed tenant, on its ports, every private range excepted, from pods named by label |
+| `platform-tenant-fqdn-policy` | a CiliumNetworkPolicy in a tenant namespace (AKS, M7) that allows anything but egress from pods named by label, to DNS in `kube-system` or to host names listed for that tenant on TCP 443 |
 | `platform-tenant-role-binding` | a tenant RoleBinding to anything but the platform's tenant roles, or to users, other tenants' groups or other namespaces' service accounts |
 
 Rules judge Deployments, StatefulSets, DaemonSets, ReplicaSets, Jobs and CronJobs at apply time, not only pods.
